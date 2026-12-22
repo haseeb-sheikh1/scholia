@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import { getAllArchiveEntries } from '../../lib/entries';
+
+const all = await getAllArchiveEntries();
+const essays = all.filter((item) => item.kind === 'essays');
+---
+
+<BaseLayout
+  title="Essays"
+  description="Long-form illustrated essays on intellectual history, science, art, and literature."
+>
+  <header class="archive-header">
+    <span class="category-pill">Collection</span>
+    <h1 class="archive-header__title">Essays</h1>
+    <p class="archive-header__desc">
+      Long-form explorations of historical ideas, curious manuscripts, and forgotten inventions.
+    </p>
+  </header>
+
+  <section class="section-band">
+    <div class="card-grid-3">
+      {essays.map((item) => <EntryCard item={item} />)}
+    </div>
+  </section>
+</BaseLayout>

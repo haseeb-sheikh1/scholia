@@ -1,0 +1,106 @@
+<div
+  class="search-overlay"
+  id="search-overlay"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="search-overlay-title"
+  hidden
+>
+  <div class="search-overlay__inner">
+    <div class="search-overlay__header">
+      <h2 class="search-overlay__title" id="search-overlay-title">Search the Archive</h2>
+      <button type="button" class="search-overlay__close" id="search-close-btn">
+        Close (Esc)
+      </button>
+    </div>
+    <div id="pagefind-search-root"></div>
+    <p id="pagefind-fallback" class="reminder-status reminder-status--info" hidden>
+      Search index is generated at build time via <code>npm run build</code> (Pagefind). Run a production build and preview to search full-text essays and notes.
+    </p>
+  </div>
+</div>
+
+<script>
+  const overlay = document.getElementById('search-overlay');
+  const closeBtn = document.getElementById('search-close-btn');
+  const searchRoot = document.getElementById('pagefind-search-root');
+  const fallbackMsg = document.getElementById('pagefind-fallback');
+  let pagefindInitialized = false;
+
+  async function initPagefind() {
+    if (pagefindInitialized || !searchRoot) return;
+    try {
+      // Load Pagefind CSS and JS dynamically from built assets
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = '/pagefind/pagefind-ui.css';
+      document.head.appendChild(link);
+
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = '/pagefind/pagefind-ui.js';
+        script.onload = resolve;
+        script.onerror = reject;
+        document.head.appendChild(script);
+      });
+
+      const PagefindUI = (window as any).PagefindUI;
+      if (typeof PagefindUI === 'function') {
+        new PagefindUI({
+          element: '#pagefind-search-root',
+          showSubResults: true,
+          showImages: false,
+          excerptLength: 24,
+        });
+        pagefindInitialized = true;
+      } else if (fallbackMsg) {
+        fallbackMsg.hidden = false;
+      }
+    } catch {
+      if (fallbackMsg) fallbackMsg.hidden = false;
+    }
+  }
+
+  function openSearch() {
+    if (!overlay) return;
+    overlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+    initPagefind().then(() => {
+      const input = overlay.querySelector<HTMLInputElement>('input');
+      if (input) input.focus();
+    });
+  }
+
+  function closeSearch() {
+    if (!overlay) return;
+    overlay.hidden = true;
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('[data-open-search]').forEach((btn) => {
+    btn.addEventListener('click', openSearch);
+  });
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', closeSearch);
+  }
+
+  if (overlay) {
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) closeSearch();
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && overlay && !overlay.hidden) {
+      closeSearch();
+    }
+    if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && overlay?.hidden) {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+        e.preventDefault();
+        openSearch();
+      }
+    }
+  });
+</script>

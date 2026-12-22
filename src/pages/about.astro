@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+---
+
+<BaseLayout
+  title="About"
+  description={`About ${SITE.title} and its editorial architecture.`}
+>
+  <article class="essay-article">
+    <div class="editorial-grid">
+      <header class="essay-header">
+        <span class="category-pill">Colophon</span>
+        <h1 class="essay-header__title">About {SITE.title}</h1>
+        <p class="essay-header__deck">{SITE.description}</p>
+      </header>
+
+      <div class="essay-prose">
+        <p>
+          {SITE.title} is an independent editorial journal and research notebook designed for slow, uninterrupted reading on the web. Inspired by classic literary periodicals and <em>The Public Domain Review</em>, every essay sits in a comfortable 658-pixel central measure flanked by wide margins and breakout archival illustrations.
+        </p>
+
+        <h2>Editorial Design &amp; Accessibility</h2>
+        <ul>
+          <li><strong>Typography:</strong> Alegreya serif for long-form prose and blockquotes paired with Open Sans for navigational labels, captions, and archival indexes.</li>
+          <li><strong>Collapsible Endnotes:</strong> Inline footnote numbers jump directly into an expandable <em>Notes</em> section with return links back to the exact paragraph.</li>
+          <li><strong>Client-Side Search:</strong> Full-text archive search powered by Pagefind, requiring zero external tracking or search servers.</li>
+          <li><strong>Reader Reminders:</strong> Every essay includes a double-opt-in reminder form so readers can schedule an email nudge to revisit a piece with their own reading notes.</li>
+        </ul>
+
+        <h2>Publishing &amp; Syndication</h2>
+        <p>
+          You can follow new publications via our <a href="/rss.xml">RSS 2.0 feed</a> or subscribe using the email alert form below.
+        </p>
+      </div>
+    </div>
+  </article>
+</BaseLayout>

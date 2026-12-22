@@ -1,0 +1,334 @@
+---
+interface Props {
+  mode?: 'both' | 'subscribe';
+  compact?: boolean;
+  entryTitle?: string;
+  entryUrl?: string;
+}
+
+const {
+  mode = 'both',
+  compact = false,
+  entryTitle = '',
+  entryUrl = '',
+} = Astro.props;
+
+const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
+const widgetId = `rw-${Math.random().toString(36).slice(2, 9)}`;
+const showReminderTab = mode === 'both';
+---
+
+<aside
+  class="reminder-widget"
+  id={widgetId}
+  data-endpoint={endpoint}
+  data-entry-title={entryTitle}
+  data-entry-url={entryUrl}
+  style={compact ? 'margin-top: 0; padding: 16px;' : undefined}
+>
+  {
+    showReminderTab ? (
+      <div class="reminder-widget__tabs" role="tablist" aria-label="Email options">
+        <button
+          type="button"
+          class="reminder-tab is-active"
+          role="tab"
+          aria-selected="true"
+          data-tab="reminder"
+        >
+          Remind Me About This Essay
+        </button>
+        <button
+          type="button"
+          class="reminder-tab"
+          role="tab"
+          aria-selected="false"
+          data-tab="subscribe"
+        >
+          Notify Me of New Essays
+        </button>
+      </div>
+    ) : null
+  }
+
+  {
+    showReminderTab && (
+      <form class="reminder-form" data-form="reminder" novalidate>
+        <p class="reminder-widget__desc">
+          Schedule a one-time email reminder to revisit <strong>{entryTitle || 'this piece'}</strong> with your reading note. Confirmation required (double opt-in).
+        </p>
+
+        <div class="reminder-form__row">
+          <div class="reminder-field">
+            <label for={`${widgetId}-rem-email`}>Email address</label>
+            <input
+              id={`${widgetId}-rem-email`}
+              name="email"
+              type="email"
+              required
+              placeholder="reader@example.com"
+              autocomplete="email"
+            />
+          </div>
+
+          <div class="reminder-field">
+            <label for={`${widgetId}-rem-preset`}>When to remind</label>
+            <select id={`${widgetId}-rem-preset`} name="preset">
+              <option value="1d">Tomorrow</option>
+              <option value="3d">In 3 days</option>
+              <option value="7d" selected>In 1 week</option>
+              <option value="30d">In 1 month</option>
+              <option value="custom">Choose custom date…</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="reminder-field" data-custom-date-wrap hidden>
+          <label for={`${widgetId}-rem-date`}>Custom reminder date</label>
+          <input id={`${widgetId}-rem-date`} name="customDate" type="date" />
+        </div>
+
+        <div class="reminder-field">
+          <label for={`${widgetId}-rem-note`}>Personal reading note (optional, max 280 chars)</label>
+          <textarea
+            id={`${widgetId}-rem-note`}
+            name="note"
+            rows="2"
+            maxlength="280"
+            placeholder="e.g., Revisit the section on Llull's combinatory wheels"
+          ></textarea>
+        </div>
+
+        <div class="reminder-honeypot" aria-hidden="true">
+          <label for={`${widgetId}-rem-hp`}>Website</label>
+          <input
+            id={`${widgetId}-rem-hp`}
+            name="website_url"
+            type="text"
+            tabindex="-1"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="reminder-form__actions">
+          <button type="submit" class="pill-btn">Send Verification Email</button>
+        </div>
+
+        <div class="reminder-status" data-status="reminder" hidden role="status" aria-live="polite"></div>
+      </form>
+    )
+  }
+
+  <form
+    class="reminder-form"
+    data-form="subscribe"
+    hidden={showReminderTab}
+    novalidate
+  >
+    <p class="reminder-widget__desc" style={compact ? 'font-size: 0.94rem; margin-bottom: 10px;' : undefined}>
+      Receive a gentle email alert when new essays and archival notes are published. Zero spam; verify once.
+    </p>
+
+    <div class="reminder-field">
+      <label for={`${widgetId}-sub-email`}>Email address</label>
+      <input
+        id={`${widgetId}-sub-email`}
+        name="email"
+        type="email"
+        required
+        placeholder="reader@example.com"
+        autocomplete="email"
+      />
+    </div>
+
+    <div class="reminder-honeypot" aria-hidden="true">
+      <label for={`${widgetId}-sub-hp`}>Website</label>
+      <input
+        id={`${widgetId}-sub-hp`}
+        name="website_url"
+        type="text"
+        tabindex="-1"
+        autocomplete="off"
+      />
+    </div>
+
+    <div class="reminder-form__actions">
+      <button type="submit" class="pill-btn">Subscribe to New Essays</button>
+    </div>
+
+    <div class="reminder-status" data-status="subscribe" hidden role="status" aria-live="polite"></div>
+  </form>
+</aside>
+
+<script>
+  function computePresetDate(preset: string, customValue: string): string | null {
+    if (preset === 'custom') {
+      return customValue || null;
+    }
+    const daysMap: Record<string, number> = {
+      '1d': 1,
+      '3d': 3,
+      '7d': 7,
+      '30d': 30,
+    };
+    const days = daysMap[preset] ?? 7;
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    // Format as YYYY-MM-DD in local time
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  document.querySelectorAll<HTMLElement>('.reminder-widget').forEach((widget) => {
+    const endpoint = (widget.dataset.endpoint || '').trim();
+    const entryTitle = widget.dataset.entryTitle || document.title;
+    const entryUrl = widget.dataset.entryUrl || window.location.href;
+
+    const tabs = widget.querySelectorAll<HTMLButtonElement>('[data-tab]');
+    const forms = widget.querySelectorAll<HTMLFormElement>('[data-form]');
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.tab;
+        tabs.forEach((t) => {
+          const active = t.dataset.tab === target;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        forms.forEach((f) => {
+          f.hidden = f.dataset.form !== target;
+        });
+      });
+    });
+
+    const presetSelect = widget.querySelector<HTMLSelectElement>('select[name="preset"]');
+    const customWrap = widget.querySelector<HTMLElement>('[data-custom-date-wrap]');
+    const customInput = widget.querySelector<HTMLInputElement>('input[name="customDate"]');
+
+    if (customInput) {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      customInput.min = tomorrow.toISOString().split('T')[0];
+    }
+
+    if (presetSelect && customWrap) {
+      presetSelect.addEventListener('change', () => {
+        customWrap.hidden = presetSelect.value !== 'custom';
+      });
+    }
+
+    function showStatus(
+      formType: string,
+      kind: 'success' | 'error' | 'info',
+      message: string,
+    ) {
+      const box = widget.querySelector<HTMLElement>(`[data-status="${formType}"]`);
+      if (!box) return;
+      box.className = `reminder-status reminder-status--${kind}`;
+      box.textContent = message;
+      box.hidden = false;
+    }
+
+    forms.forEach((form) => {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formType = form.dataset.form || 'reminder';
+        const data = new FormData(form);
+        const email = String(data.get('email') || '').trim();
+        const honeypot = String(data.get('website_url') || '').trim();
+
+        if (honeypot) {
+          showStatus(formType, 'success', 'Request received.');
+          form.reset();
+          return;
+        }
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showStatus(formType, 'error', 'Please enter a valid email address.');
+          return;
+        }
+
+        if (!endpoint) {
+          showStatus(
+            formType,
+            'info',
+            'Reminder backend not yet configured. Deploy backend/google-apps-script/Code.gs as a Google Apps Script Web App and set PUBLIC_REMINDER_ENDPOINT to enable email verification.',
+          );
+          return;
+        }
+
+        const payload: Record<string, string> = {
+          action: formType === 'subscribe' ? 'subscribe' : 'remind',
+          email,
+          website_url: honeypot,
+        };
+
+        if (formType === 'reminder') {
+          const preset = String(data.get('preset') || '7d');
+          const customDate = String(data.get('customDate') || '');
+          const remindDate = computePresetDate(preset, customDate);
+          if (!remindDate) {
+            showStatus(formType, 'error', 'Please choose a future reminder date.');
+            return;
+          }
+          payload.remindAt = remindDate;
+          payload.note = String(data.get('note') || '').trim().slice(0, 280);
+          payload.essayTitle = entryTitle;
+          payload.essayUrl = entryUrl || window.location.href;
+        }
+
+        const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        showStatus(formType, 'info', 'Sending verification request…');
+
+        try {
+          // CRITICAL CORS FIX for Google Apps Script Web Apps:
+          // Use text/plain;charset=utf-8 to avoid CORS OPTIONS preflight failures on 302 redirects.
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8',
+            },
+            body: JSON.stringify(payload),
+            redirect: 'follow',
+          });
+
+          const text = await res.text();
+          let result: { ok?: boolean; message?: string; error?: string } = {};
+          try {
+            result = JSON.parse(text);
+          } catch {
+            result = { ok: res.ok, message: text || 'Verification email sent.' };
+          }
+
+          if (res.ok && result.ok !== false) {
+            showStatus(
+              formType,
+              'success',
+              result.message ||
+                'Check your inbox and click the verification link to confirm.',
+            );
+            form.reset();
+            if (customWrap) customWrap.hidden = true;
+          } else {
+            showStatus(
+              formType,
+              'error',
+              result.error || 'Could not process request. Please try again later.',
+            );
+          }
+        } catch {
+          showStatus(
+            formType,
+            'error',
+            'Network error reaching the reminder service. Please verify your connection or Apps Script deployment.',
+          );
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      });
+    });
+  });
+</script>

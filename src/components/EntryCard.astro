@@ -1,0 +1,34 @@
+---
+import { Image } from 'astro:assets';
+import type { ArchiveEntry } from '../lib/entries';
+import { formatEditorialDate } from '../lib/entries';
+
+interface Props {
+  item: ArchiveEntry;
+}
+
+const { item } = Astro.props;
+const { title, author, publishedAt, deck, coverImage, coverAlt } = item.entry.data;
+---
+
+<article class="entry-card">
+  {
+    coverImage && (
+      <a href={item.url} class="entry-card__thumb">
+        {typeof coverImage === 'string' ? (
+          <img src={coverImage} alt={coverAlt || title} loading="lazy" />
+        ) : (
+          <Image src={coverImage} alt={coverAlt || title} loading="lazy" />
+        )}
+      </a>
+    )
+  }
+  <span class="entry-card__kind">{item.label}</span>
+  <h3 class="entry-card__title">
+    <a href={item.url}>{title}</a>
+  </h3>
+  <p class="entry-card__deck">{deck}</p>
+  <p class="entry-card__meta">
+    {author} · {formatEditorialDate(publishedAt)}
+  </p>
+</article>

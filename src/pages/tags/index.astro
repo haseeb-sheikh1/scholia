@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { buildTaxonomyCounts, getAllArchiveEntries } from '../../lib/entries';
+
+const all = await getAllArchiveEntries();
+const tags = Array.from(buildTaxonomyCounts(all, 'tags').values()).sort(
+  (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+);
+---
+
+<BaseLayout title="Tags" description="Browse essays and notes by topic tag.">
+  <header class="archive-header">
+    <span class="category-pill">Topics</span>
+    <h1 class="archive-header__title">Tags</h1>
+    <p class="archive-header__desc">
+      Specific figures, instruments, manuscripts, and motifs across the archive.
+    </p>
+  </header>
+
+  <section class="section-band">
+    <ul class="meta-chip-list" style="justify-content: center;">
+      {
+        tags.map((tag) => (
+          <li>
+            <a href={`/tags/${tag.slug}`} class="meta-chip">
+              <span>{tag.name}</span>
+              <span class="meta-chip__count">({tag.count})</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</BaseLayout>

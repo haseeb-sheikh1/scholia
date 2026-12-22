@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import {
+  buildTaxonomyCounts,
+  getAllArchiveEntries,
+  slugifyTerm,
+} from '../../lib/entries';
+
+export async function getStaticPaths() {
+  const all = await getAllArchiveEntries();
+  const tags = buildTaxonomyCounts(all, 'tags');
+
+  return Array.from(tags.values()).map((term) => ({
+    params: { tag: term.slug },
+    props: {
+      termName: term.name,
+      items: all.filter((entry) =>
+        entry.entry.data.tags.some((t) => slugifyTerm(t) === term.slug),
+      ),
+    },
+  }));
+}
+
+const { termName, items } = Astro.props;
+---
+
+<BaseLayout
+  title={`Tag: ${termName}`}
+  description={`Essays and study notes tagged ${termName}.`}
+>
+  <header class="archive-header">
+    <span class="category-pill">Tag</span>
+    <h1 class="archive-header__title">{termName}</h1>
+    <p class="archive-header__desc">
+      {items.length} {items.length === 1 ? 'entry' : 'entries'} tagged with {termName}.
+    </p>
+  </header>
+
+  <section class="section-band">
+    <div class="card-grid-3">
+      {items.map((item) => <EntryCard item={item} />)}
+    </div>
+  </section>
+</BaseLayout>

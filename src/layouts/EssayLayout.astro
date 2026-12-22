@@ -1,0 +1,283 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import ReminderWidget from '../components/ReminderWidget.astro';
+import RelatedGrid from '../components/RelatedGrid.astro';
+import { SITE } from '../site.config';
+import {
+  formatEditorialDate,
+  slugifyTerm,
+  type ArchiveEntry,
+  type TermCount,
+} from '../lib/entries';
+
+interface SourceItem {
+  title: string;
+  year?: string;
+  url?: string;
+  kind?: string;
+}
+
+interface FurtherReadingItem {
+  title: string;
+  author?: string;
+  url?: string;
+}
+
+interface Props {
+  kind: 'essays' | 'notes';
+  title: string;
+  subtitle?: string;
+  author: string;
+  authorBio?: string;
+  publishedAt: Date;
+  deck: string;
+  subjects: string[];
+  tags: string[];
+  indexLetter?: string;
+  indexTerm?: string;
+  sources?: SourceItem[];
+  furtherReading?: FurtherReadingItem[];
+  subjectCounts: Map<string, TermCount>;
+  tagCounts: Map<string, TermCount>;
+  relatedEntries: ArchiveEntry[];
+  canonicalPath: string;
+}
+
+const {
+  kind,
+  title,
+  subtitle,
+  author,
+  authorBio,
+  publishedAt,
+  deck,
+  subjects,
+  tags,
+  indexLetter,
+  indexTerm,
+  sources = [],
+  furtherReading = [],
+  subjectCounts,
+  tagCounts,
+  relatedEntries,
+  canonicalPath,
+} = Astro.props;
+
+const categoryLabel = kind === 'essays' ? 'Essays' : 'Notes';
+const categoryHref = kind === 'essays' ? '/essays' : '/notes';
+const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
+---
+
+<BaseLayout title={title} description={deck} canonicalPath={canonicalPath}>
+  <article class="essay-article" data-pagefind-body>
+    <div class="editorial-grid">
+      <header class="essay-header">
+        <a href={categoryHref} class="category-pill" data-pagefind-filter="type">
+          {categoryLabel}
+        </a>
+        <h1 class="essay-header__title">{title}</h1>
+        {subtitle && <p class="essay-header__subtitle">{subtitle}</p>}
+        <p class="essay-header__byline">By {author}</p>
+        <p class="essay-header__deck">{deck}</p>
+        <div class="essay-header__meta">
+          <time datetime={publishedAt.toISOString()}>
+            Published {formatEditorialDate(publishedAt)}
+          </time>
+        </div>
+      </header>
+
+      <div class="essay-prose">
+        <slot />
+      </div>
+
+      <footer class="essay-meta-footer" data-pagefind-ignore>
+        <div class="author-box">
+          <p class="author-box__name">{author}</p>
+          <p class="author-box__license">
+            {authorBio ? `${authorBio} ` : ''}
+            {SITE.licenseNotice}
+          </p>
+        </div>
+
+        {
+          subjects.length > 0 && (
+            <div class="meta-row">
+              <span class="meta-row__label">Subjects</span>
+              <ul class="meta-chip-list">
+                {subjects.map((subject) => {
+                  const slug = slugifyTerm(subject);
+                  const count = subjectCounts.get(slug)?.count;
+                  return (
+                    <li>
+                      <a href={`/subjects/${slug}`} class="meta-chip">
+                        <span>{subject}</span>
+                        {count !== undefined && (
+                          <span class="meta-chip__count">({count})</span>
+                        )}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )
+        }
+
+        {
+          tags.length > 0 && (
+            <div class="meta-row">
+              <span class="meta-row__label">Tags</span>
+              <ul class="meta-chip-list">
+                {tags.map((tag) => {
+                  const slug = slugifyTerm(tag);
+                  const count = tagCounts.get(slug)?.count;
+                  return (
+                    <li>
+                      <a href={`/tags/${slug}`} class="meta-chip">
+                        <span>{tag}</span>
+                        {count !== undefined && (
+                          <span class="meta-chip__count">({count})</span>
+                        )}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )
+        }
+
+        {
+          (indexLetter || indexTerm) && (
+            <div class="meta-row">
+              <span class="meta-row__label">Indexed Under</span>
+              <div class="indexed-under">
+                <a
+                  href={`/archive-index#letter-${(indexLetter || indexTerm?.[0] || 'A').toUpperCase()}`}
+                  class="indexed-under__letter"
+                >
+                  {(indexLetter || indexTerm?.[0] || 'A').toUpperCase()}
+                </a>
+                <a
+                  href={`/archive-index#letter-${(indexLetter || indexTerm?.[0] || 'A').toUpperCase()}`}
+                >
+                  {indexTerm || title}
+                </a>
+              </div>
+            </div>
+          )
+        }
+
+        {
+          sources.length > 0 && (
+            <section class="sources-section" aria-label="Public Domain Works and Sources">
+              <h2 class="sources-section__title">Public Domain Works &amp; Primary Sources</h2>
+              <ul class="sources-list">
+                {sources.map((src) => (
+                  <li>
+                    {src.url ? (
+                      <a href={src.url} target="_blank" rel="noopener noreferrer">
+                        {src.title}
+                      </a>
+                    ) : (
+                      <span>{src.title}</span>
+                    )}
+                    {src.year ? ` (${src.year})` : ''}
+                    {src.kind ? ` — ${src.kind}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+
+        {
+          furtherReading.length > 0 && (
+            <section class="sources-section" aria-label="Further Reading">
+              <h2 class="sources-section__title">Further Reading</h2>
+              <ul class="sources-list">
+                {furtherReading.map((item) => (
+                  <li>
+                    {item.url ? (
+                      <a href={item.url} target="_blank" rel="noopener noreferrer">
+                        {item.title}
+                      </a>
+                    ) : (
+                      <span>{item.title}</span>
+                    )}
+                    {item.author ? ` by ${item.author}` : ''}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+      </footer>
+
+      <div data-pagefind-ignore>
+        <ReminderWidget
+          mode="both"
+          entryTitle={title}
+          entryUrl={absoluteUrl}
+        />
+      </div>
+    </div>
+
+    <div data-pagefind-ignore>
+      <RelatedGrid items={relatedEntries} />
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  function highlightFootnoteById(id: string) {
+    const cleanId = id.replace(/^#/, '');
+    if (!cleanId) return;
+    const target = document.getElementById(cleanId);
+    if (!target) return;
+
+    const details = target.closest('details.essay-footnotes') as HTMLDetailsElement | null;
+    if (details && !details.open) {
+      details.open = true;
+    }
+
+    document
+      .querySelectorAll('.essay-footnotes__content li.is-highlighted')
+      .forEach((el) => el.classList.remove('is-highlighted'));
+
+    target.classList.add('is-highlighted');
+
+    requestAnimationFrame(() => {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]').forEach((refLink) => {
+    refLink.addEventListener('click', (e) => {
+      const href = refLink.getAttribute('href');
+      if (!href || !href.startsWith('#')) return;
+      e.preventDefault();
+      history.replaceState(null, '', href);
+      highlightFootnoteById(href);
+    });
+  });
+
+  document.querySelectorAll<HTMLAnchorElement>('a[data-footnote-backref]').forEach((backLink) => {
+    backLink.addEventListener('click', (e) => {
+      const href = backLink.getAttribute('href');
+      if (!href || !href.startsWith('#')) return;
+      const target = document.getElementById(href.slice(1));
+      if (!target) return;
+      e.preventDefault();
+      history.replaceState(null, '', href);
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  });
+
+  if (window.location.hash) {
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target?.closest('details.essay-footnotes')) {
+      highlightFootnoteById(window.location.hash);
+    }
+  }
+</script>

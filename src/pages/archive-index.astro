@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatEditorialDate, getAllArchiveEntries, type ArchiveEntry } from '../lib/entries';
+
+const entries = await getAllArchiveEntries();
+const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+const grouped = new Map<string, { term: string; item: ArchiveEntry }[]>();
+
+for (const item of entries) {
+  const term = item.entry.data.indexTerm || item.entry.data.title;
+  const letter = (
+    item.entry.data.indexLetter ||
+    term.replace(/[^a-zA-Z]/g, '')[0] ||
+    'A'
+  ).toUpperCase();
+
+  if (!grouped.has(letter)) {
+    grouped.set(letter, []);
+  }
+  grouped.get(letter)!.push({ term, item });
+}
+
+for (const list of grouped.values()) {
+  list.sort((a, b) => a.term.localeCompare(b.term));
+}
+---
+
+<BaseLayout
+  title="A–Z Index"
+  description="Alphabetical index of all essays and study notes."
+>
+  <header class="archive-header">
+    <span class="category-pill">Directory</span>
+    <h1 class="archive-header__title">Indexed Under…</h1>
+    <p class="archive-header__desc">
+      An alphabetical index of primary figures, treatises, and themes across all essays and notes.
+    </p>
+  </header>
+
+  <div class="editorial-narrow" style="padding-bottom: 48px;">
+    <nav class="az-bar" aria-label="Alphabetical index jump links">
+      {
+        alphabet.map((letter) =>
+          grouped.has(letter) ? (
+            <a href={`#letter-${letter}`} class="az-bar__link">
+              {letter}
+            </a>
+          ) : (
+            <span class="az-bar__link az-bar__link--empty">{letter}</span>
+          ),
+        )
+      }
+    </nav>
+
+    {
+      alphabet
+        .filter((letter) => grouped.has(letter))
+        .map((letter) => (
+          <section class="az-group" id={`letter-${letter}`}>
+            <h2 class="az-group__letter">{letter}</h2>
+            <ul class="az-group__list">
+              {grouped.get(letter)!.map(({ term, item }) => (
+                <li class="az-group__item">
+                  <strong>{term}:</strong>
+                  <a href={item.url}>{item.entry.data.title}</a>
+                  <span style="font-family: var(--font-sans); font-size: 0.76rem; color: var(--color-ink-soft);">
+                    ({item.label} · {formatEditorialDate(item.entry.data.publishedAt)})
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+    }
+  </div>
+</BaseLayout>

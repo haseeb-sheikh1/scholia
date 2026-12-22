@@ -1,0 +1,55 @@
+---
+import { render } from 'astro:content';
+import EssayLayout from '../../layouts/EssayLayout.astro';
+import {
+  buildTaxonomyCounts,
+  getAllArchiveEntries,
+  getPublishedEssays,
+  getRelatedEntries,
+} from '../../lib/entries';
+
+export async function getStaticPaths() {
+  const essays = await getPublishedEssays();
+  return essays.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+
+const allEntries = await getAllArchiveEntries();
+const subjectCounts = buildTaxonomyCounts(allEntries, 'subjects');
+const tagCounts = buildTaxonomyCounts(allEntries, 'tags');
+const canonicalPath = `/essays/${entry.id}`;
+const relatedEntries = getRelatedEntries(
+  canonicalPath,
+  entry.data.subjects,
+  entry.data.tags,
+  allEntries,
+  4,
+);
+---
+
+<EssayLayout
+  kind="essays"
+  title={entry.data.title}
+  subtitle={entry.data.subtitle}
+  author={entry.data.author}
+  authorBio={entry.data.authorBio}
+  publishedAt={entry.data.publishedAt}
+  deck={entry.data.deck}
+  subjects={entry.data.subjects}
+  tags={entry.data.tags}
+  indexLetter={entry.data.indexLetter}
+  indexTerm={entry.data.indexTerm}
+  sources={entry.data.sources}
+  furtherReading={entry.data.furtherReading}
+  subjectCounts={subjectCounts}
+  tagCounts={tagCounts}
+  relatedEntries={relatedEntries}
+  canonicalPath={canonicalPath}
+>
+  <Content />
+</EssayLayout>

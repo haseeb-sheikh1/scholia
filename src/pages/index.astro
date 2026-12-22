@@ -1,0 +1,119 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import EntryCard from '../components/EntryCard.astro';
+import { SITE } from '../site.config';
+import {
+  buildTaxonomyCounts,
+  formatEditorialDate,
+  getAllArchiveEntries,
+} from '../lib/entries';
+
+const allEntries = await getAllArchiveEntries();
+const featured =
+  allEntries.find((item) => item.entry.data.featured) || allEntries[0];
+
+const essayItems = allEntries.filter((item) => item.kind === 'essays');
+const noteItems = allEntries.filter((item) => item.kind === 'notes');
+const subjectCounts = Array.from(
+  buildTaxonomyCounts(allEntries, 'subjects').values(),
+).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+---
+
+<BaseLayout title={SITE.title} description={SITE.description}>
+  {
+    featured && (
+      <section class="home-hero" aria-label="Featured">
+        <div class="home-hero__grid">
+          <div>
+            <a
+              href={featured.kind === 'essays' ? '/essays' : '/notes'}
+              class="category-pill"
+            >
+              Featured {featured.label}
+            </a>
+            <h1 class="home-hero__title">
+              <a href={featured.url}>{featured.entry.data.title}</a>
+            </h1>
+            {featured.entry.data.subtitle && (
+              <p class="home-hero__subtitle">{featured.entry.data.subtitle}</p>
+            )}
+            <p class="home-hero__deck">{featured.entry.data.deck}</p>
+            <p class="essay-header__meta">
+              <span>By {featured.entry.data.author}</span>
+              <span>
+                {formatEditorialDate(featured.entry.data.publishedAt)}
+              </span>
+            </p>
+            <p style="margin-top: 18px;">
+              <a href={featured.url} class="pill-btn">
+                Read {featured.label}
+              </a>
+            </p>
+          </div>
+
+          {featured.entry.data.coverImage && (
+            <a href={featured.url} class="home-hero__media">
+              {typeof featured.entry.data.coverImage === 'string' ? (
+                <img
+                  src={featured.entry.data.coverImage}
+                  alt={
+                    featured.entry.data.coverAlt || featured.entry.data.title
+                  }
+                />
+              ) : (
+                <Image
+                  src={featured.entry.data.coverImage}
+                  alt={
+                    featured.entry.data.coverAlt || featured.entry.data.title
+                  }
+                />
+              )}
+            </a>
+          )}
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section-band">
+    <div class="section-band__header">
+      <h2 class="section-band__title">Recent Essays</h2>
+      <a href="/essays" class="section-band__more">All Essays →</a>
+    </div>
+    <div class="card-grid-3">
+      {essayItems.slice(0, 3).map((item) => <EntryCard item={item} />)}
+    </div>
+  </section>
+
+  <section class="section-band">
+    <div class="section-band__header">
+      <h2 class="section-band__title">Study Notes &amp; Marginalia</h2>
+      <a href="/notes" class="section-band__more">All Notes →</a>
+    </div>
+    <div class="card-grid-3">
+      {noteItems.slice(0, 3).map((item) => <EntryCard item={item} />)}
+    </div>
+  </section>
+
+  {
+    subjectCounts.length > 0 && (
+      <section class="section-band">
+        <div class="section-band__header">
+          <h2 class="section-band__title">Explore by Subject</h2>
+          <a href="/archive-index" class="section-band__more">A–Z Index →</a>
+        </div>
+        <ul class="meta-chip-list">
+          {subjectCounts.map((s) => (
+            <li>
+              <a href={`/subjects/${s.slug}`} class="meta-chip">
+                <span>{s.name}</span>
+                <span class="meta-chip__count">({s.count})</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</BaseLayout>

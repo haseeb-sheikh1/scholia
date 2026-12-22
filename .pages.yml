@@ -1,0 +1,199 @@
+media:
+  input: src/assets/images
+  output: ../../assets/images
+  categories: [image]
+
+content:
+  - name: essays
+    label: Essays
+    type: collection
+    path: src/content/essays
+    filename: "{primary}.md"
+    view:
+      fields: [title, author, publishedAt, draft]
+      primary: title
+      sort: [publishedAt, title]
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: subtitle
+        label: Subtitle
+        type: string
+      - name: author
+        label: Author
+        type: string
+        default: Editorial Desk
+      - name: authorBio
+        label: Author Bio
+        type: string
+      - name: publishedAt
+        label: Published Date
+        type: date
+        required: true
+      - name: deck
+        label: Standfirst / Deck
+        type: text
+        required: true
+      - name: coverImage
+        label: Cover Illustration
+        type: image
+      - name: coverAlt
+        label: Cover Alt Text
+        type: string
+      - name: subjects
+        label: Subjects
+        type: string
+        list: true
+      - name: tags
+        label: Tags
+        type: string
+        list: true
+      - name: indexLetter
+        label: Index Letter (A-Z)
+        type: string
+      - name: indexTerm
+        label: Index Term
+        type: string
+      - name: sources
+        label: Public Domain Works & Primary Sources
+        type: object
+        list: true
+        fields:
+          - name: title
+            label: Work Title
+            type: string
+            required: true
+          - name: year
+            label: Year
+            type: string
+          - name: kind
+            label: Description / Format
+            type: string
+          - name: url
+            label: Source URL
+            type: string
+      - name: furtherReading
+        label: Further Reading
+        type: object
+        list: true
+        fields:
+          - name: title
+            label: Book or Article Title
+            type: string
+            required: true
+          - name: author
+            label: Author
+            type: string
+          - name: url
+            label: Reference URL
+            type: string
+      - name: featured
+        label: Feature on Homepage
+        type: boolean
+        default: false
+      - name: draft
+        label: Draft (Hide from Build)
+        type: boolean
+        default: false
+      - name: body
+        label: Essay Body (Markdown + [^1] Footnotes)
+        type: rich-text
+
+  - name: notes
+    label: Study Notes
+    type: collection
+    path: src/content/notes
+    filename: "{primary}.md"
+    view:
+      fields: [title, author, publishedAt, draft]
+      primary: title
+      sort: [publishedAt, title]
+    fields:
+      - name: title
+        label: Title
+        type: string
+        required: true
+      - name: subtitle
+        label: Subtitle
+        type: string
+      - name: author
+        label: Author
+        type: string
+        default: Editorial Desk
+      - name: authorBio
+        label: Author Bio
+        type: string
+      - name: publishedAt
+        label: Published Date
+        type: date
+        required: true
+      - name: deck
+        label: Standfirst / Deck
+        type: text
+        required: true
+      - name: coverImage
+        label: Cover Illustration
+        type: image
+      - name: coverAlt
+        label: Cover Alt Text
+        type: string
+      - name: subjects
+        label: Subjects
+        type: string
+        list: true
+      - name: tags
+        label: Tags
+        type: string
+        list: true
+      - name: indexLetter
+        label: Index Letter (A-Z)
+        type: string
+      - name: indexTerm
+        label: Index Term
+        type: string
+      - name: sources
+        label: Public Domain Works & Primary Sources
+        type: object
+        list: true
+        fields:
+          - name: title
+            label: Work Title
+            type: string
+            required: true
+          - name: year
+            label: Year
+            type: string
+          - name: kind
+            label: Description / Format
+            type: string
+          - name: url
+            label: Source URL
+            type: string
+      - name: furtherReading
+        label: Further Reading
+        type: object
+        list: true
+        fields:
+          - name: title
+            label: Book or Article Title
+            type: string
+            required: true
+          - name: author
+            label: Author
+            type: string
+          - name: url
+            label: Reference URL
+            type: string
+      - name: featured
+        label: Feature on Homepage
+        type: boolean
+        default: false
+      - name: draft
+        label: Draft (Hide from Build)
+        type: boolean
+        default: false
+      - name: body
+        label: Note Body (Markdown + [^1] Footnotes)
+        type: rich-text

@@ -1,0 +1,22 @@
+---
+import type { ArchiveEntry } from '../lib/entries';
+import EntryCard from './EntryCard.astro';
+
+interface Props {
+  items: ArchiveEntry[];
+  heading?: string;
+}
+
+const { items, heading = 'Related Essays & Notes' } = Astro.props;
+---
+
+{
+  items.length > 0 && (
+    <section class="related-section" aria-label={heading}>
+      <h2 class="related-section__heading">{heading}</h2>
+      <div class="card-grid-4">
+        {items.map((item) => <EntryCard item={item} />)}
+      </div>
+    </section>
+  )
+}

@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import EntryCard from '../../components/EntryCard.astro';
+import { getAllArchiveEntries } from '../../lib/entries';
+
+const all = await getAllArchiveEntries();
+const notes = all.filter((item) => item.kind === 'notes');
+---
+
+<BaseLayout
+  title="Study Notes & Marginalia"
+  description="Shorter primary-source notes, reading commentaries, and archival findings."
+>
+  <header class="archive-header">
+    <span class="category-pill">Collection</span>
+    <h1 class="archive-header__title">Study Notes &amp; Marginalia</h1>
+    <p class="archive-header__desc">
+      Concise reading notes, primary-source transcriptions, and research fragments.
+    </p>
+  </header>
+
+  <section class="section-band">
+    <div class="card-grid-3">
+      {notes.map((item) => <EntryCard item={item} />)}
+    </div>
+  </section>
+</BaseLayout>

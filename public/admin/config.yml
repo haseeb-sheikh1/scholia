@@ -1,0 +1,60 @@
+# Sveltia CMS Configuration (Fallback self-hosted editor at /admin/)
+# Update `repo` below to match your GitHub username and repository name.
+backend:
+  name: github
+  repo: haseeb-sheikh1/scholia
+  branch: main
+  # For solo editing with zero OAuth server, sign in with a GitHub Fine-Grained PAT
+  # scoped to Contents (Read & Write) for this repository.
+
+media_folder: "src/assets/images"
+public_folder: "../../assets/images"
+
+collections:
+  - name: "essays"
+    label: "Essays"
+    folder: "src/content/essays"
+    create: true
+    extension: "md"
+    format: "frontmatter"
+    slug: "{{slug}}"
+    fields:
+      - { label: "Title", name: "title", widget: "string", required: true }
+      - { label: "Subtitle", name: "subtitle", widget: "string", required: false }
+      - { label: "Author", name: "author", widget: "string", default: "Editorial Desk" }
+      - { label: "Author Bio", name: "authorBio", widget: "string", required: false }
+      - { label: "Published Date", name: "publishedAt", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+      - { label: "Deck / Standfirst", name: "deck", widget: "text", required: true }
+      - { label: "Cover Illustration", name: "coverImage", widget: "image", required: false }
+      - { label: "Cover Alt Text", name: "coverAlt", widget: "string", required: false }
+      - { label: "Subjects", name: "subjects", widget: "list", default: [] }
+      - { label: "Tags", name: "tags", widget: "list", default: [] }
+      - { label: "Index Letter", name: "indexLetter", widget: "string", required: false }
+      - { label: "Index Term", name: "indexTerm", widget: "string", required: false }
+      - { label: "Featured", name: "featured", widget: "boolean", default: false }
+      - { label: "Draft", name: "draft", widget: "boolean", default: false }
+      - { label: "Body", name: "body", widget: "markdown" }
+
+  - name: "notes"
+    label: "Study Notes"
+    folder: "src/content/notes"
+    create: true
+    extension: "md"
+    format: "frontmatter"
+    slug: "{{slug}}"
+    fields:
+      - { label: "Title", name: "title", widget: "string", required: true }
+      - { label: "Subtitle", name: "subtitle", widget: "string", required: false }
+      - { label: "Author", name: "author", widget: "string", default: "Editorial Desk" }
+      - { label: "Author Bio", name: "authorBio", widget: "string", required: false }
+      - { label: "Published Date", name: "publishedAt", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
+      - { label: "Deck / Standfirst", name: "deck", widget: "text", required: true }
+      - { label: "Cover Illustration", name: "coverImage", widget: "image", required: false }
+      - { label: "Cover Alt Text", name: "coverAlt", widget: "string", required: false }
+      - { label: "Subjects", name: "subjects", widget: "list", default: [] }
+      - { label: "Tags", name: "tags", widget: "list", default: [] }
+      - { label: "Index Letter", name: "indexLetter", widget: "string", required: false }
+      - { label: "Index Term", name: "indexTerm", widget: "string", required: false }
+      - { label: "Featured", name: "featured", widget: "boolean", default: false }
+      - { label: "Draft", name: "draft", widget: "boolean", default: false }
+      - { label: "Body", name: "body", widget: "markdown" }

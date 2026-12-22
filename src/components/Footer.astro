@@ -1,0 +1,39 @@
+---
+import { SITE } from '../site.config';
+import ReminderWidget from './ReminderWidget.astro';
+---
+
+<footer class="site-footer" id="subscribe">
+  <div class="site-footer__inner">
+    <div>
+      <p class="site-footer__brand">{SITE.title}</p>
+      <p class="site-footer__desc">{SITE.description}</p>
+      <p class="site-footer__desc">
+        <a href="/rss.xml">Subscribe via RSS 2.0</a> ·
+        <a href="/archive-index">A–Z Subject &amp; Topic Index</a>
+      </p>
+    </div>
+
+    <div>
+      <h2 class="site-footer__heading">Collections &amp; Archive</h2>
+      <ul class="site-footer__links">
+        <li><a href="/essays">All Essays</a></li>
+        <li><a href="/notes">Study Notes &amp; Marginalia</a></li>
+        <li><a href="/subjects">Browse by Subject</a></li>
+        <li><a href="/tags">Browse by Tag</a></li>
+        <li><a href="/archive-index">A–Z Index</a></li>
+        <li><a href="/about">About &amp; Editorial Colophon</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <h2 class="site-footer__heading">New Essay Alerts</h2>
+      <ReminderWidget mode="subscribe" compact={true} />
+    </div>
+  </div>
+
+  <div class="site-footer__bottom">
+    <span>{SITE.licenseNotice}</span>
+    <span>Built with Astro &amp; Pagefind · Zero-Cost Static Edition</span>
+  </div>
+</footer>

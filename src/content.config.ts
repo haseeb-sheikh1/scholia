@@ -1,0 +1,55 @@
+import { defineCollection, z } from 'astro:content';
+import { glob } from 'astro/loaders';
+
+const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
+  z.object({
+    title: z.string(),
+    subtitle: z.string().optional(),
+    author: z.string().default('Editorial Desk'),
+    authorBio: z.string().optional(),
+    publishedAt: z.coerce.date(),
+    deck: z.string(),
+    coverImage: z.union([image(), z.string()]).optional(),
+    coverAlt: z.string().optional(),
+    subjects: z.array(z.string()).default([]),
+    tags: z.array(z.string()).default([]),
+    indexLetter: z
+      .string()
+      .max(1)
+      .transform((v) => v.toUpperCase())
+      .optional(),
+    indexTerm: z.string().optional(),
+    sources: z
+      .array(
+        z.object({
+          title: z.string(),
+          year: z.string().optional(),
+          url: z.string().optional(),
+          kind: z.string().optional(),
+        }),
+      )
+      .default([]),
+    furtherReading: z
+      .array(
+        z.object({
+          title: z.string(),
+          author: z.string().optional(),
+          url: z.string().optional(),
+        }),
+      )
+      .default([]),
+    draft: z.boolean().default(false),
+    featured: z.boolean().default(false),
+  });
+
+const essays = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/essays' }),
+  schema: entrySchema,
+});
+
+const notes = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/notes' }),
+  schema: entrySchema,
+});
+
+export const collections = { essays, notes };
