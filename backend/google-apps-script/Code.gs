@@ -181,7 +181,7 @@ function handleReminderPost_(email, payload) {
   // Strictly validate essayUrl against ALLOWED_SITE_ORIGINS to block phishing links
   var rawEssayUrl = String(payload.essayUrl || '').trim();
   var essayUrl = sanitizeAllowedSiteUrl_(rawEssayUrl);
-  if (rawEssayUrl && !essayUrl) {
+  if (!essayUrl) {
     return jsonResponse_({
       ok: false,
       error: 'Invalid article URL origin.',
@@ -200,7 +200,9 @@ function handleReminderPost_(email, payload) {
   var dateStr = formatDateOnly_(remindDate);
 
   for (var i = 1; i < rows.length; i++) {
-    var rowCanon = canonicalEmailForRateLimit_(normalizeEmail_(rows[i][1]));
+    var rowCanon = canonicalEmailForRateLimit_(
+      normalizeEmail_(String(rows[i][1] || '').replace(/^'/, '')),
+    );
     var rowStatus = String(rows[i][6] || '');
     if (
       rowCanon === canonicalEmail &&
@@ -230,7 +232,9 @@ function handleReminderPost_(email, payload) {
     return jsonResponse_({
       ok: true,
       message:
-        'A confirmation email for this reminder was already sent recently. Please check your inbox (and spam folder).',
+        'If eligible, a confirmation email has been sent to ' +
+        email +
+        '. Please check your inbox (and spam folder) to confirm.',
     });
   }
 
@@ -245,7 +249,10 @@ function handleReminderPost_(email, payload) {
   }
 
   var token = Utilities.getUuid();
-  var essayTitle = sanitizeSingleLine_(payload.essayTitle || 'Selected Essay', 180);
+  var essayTitle = sanitizeSingleLine_(
+    String(payload.essayTitle || 'Selected Essay').replace(/https?:\/\/\S+/gi, ''),
+    120,
+  ) || 'Selected Essay';
   var note = sanitizeSingleLine_(payload.note || '', 280);
   var nowIso = now.toISOString();
 
@@ -322,9 +329,9 @@ function handleReminderPost_(email, payload) {
   return jsonResponse_({
     ok: true,
     message:
-      'Confirmation email sent to ' +
+      'If eligible, a confirmation email has been sent to ' +
       email +
-      '. Click the link in your inbox (check spam if not visible) to schedule your reminder.',
+      '. Please check your inbox (and spam folder) to confirm.',
   });
 }
 
@@ -335,16 +342,22 @@ function handleSubscribePost_(email) {
   var canonicalEmail = canonicalEmailForRateLimit_(email);
   var now = new Date();
   var dayAgoMs = now.getTime() - 24 * 60 * 60 * 1000;
+  var genericSubMessage =
+    'If this address is not already confirmed, a confirmation link has been sent to ' +
+    email +
+    '. Please check your inbox (and spam folder).';
 
   for (var i = 1; i < rows.length; i++) {
-    var rowCanon = canonicalEmailForRateLimit_(normalizeEmail_(rows[i][1]));
+    var rowCanon = canonicalEmailForRateLimit_(
+      normalizeEmail_(String(rows[i][1] || '').replace(/^'/, '')),
+    );
     var rowStatus = String(rows[i][2] || '');
     if (rowCanon !== canonicalEmail) continue;
 
     if (rowStatus === 'VERIFIED') {
       return jsonResponse_({
         ok: true,
-        message: 'This email address is already subscribed to new posts.',
+        message: genericSubMessage,
       });
     }
 
@@ -353,8 +366,7 @@ function handleSubscribePost_(email) {
       if (!isNaN(createdMs) && createdMs >= dayAgoMs) {
         return jsonResponse_({
           ok: true,
-          message:
-            'A confirmation email was already sent to this address within the last 24 hours. Please check your inbox or spam folder.',
+          message: genericSubMessage,
         });
       }
     }
@@ -418,16 +430,14 @@ function handleSubscribePost_(email) {
 
   return jsonResponse_({
     ok: true,
-    message:
-      'Confirmation email sent to ' +
-      email +
-      '. Click the link inside (check spam if not visible) to finish subscribing.',
+    message: genericSubMessage,
   });
 }
 
 /**
  * Handles GET clicks from verification, cancel, snooze, and unsubscribe links.
- * Enforces UUID format and strict one-time state transitions.
+ * Enforces UUID format, scanner-safe two-step confirmation (`confirm=1`),
+ * and strict one-time state transitions.
  */
 function doGet(e) {
   var lock = LockService.getScriptLock();
@@ -442,6 +452,7 @@ function doGet(e) {
     var params = (e && e.parameter) || {};
     var action = String(params.action || '').toLowerCase().trim();
     var token = String(params.token || '').trim();
+    var confirmed = String(params.confirm || '') === '1';
 
     if (!action || !token) {
       return htmlStatusPage_(
@@ -454,6 +465,36 @@ function doGet(e) {
 
     if (!isValidUuid_(token)) {
       return htmlStatusPage_('Invalid Link', 'This link is malformed or invalid.');
+    }
+
+    var supportedActions = {
+      verify: 'Confirm & Schedule Reminder',
+      cancel: 'Cancel This Reminder',
+      snooze: 'Snooze Reminder 7 Days',
+      verify_sub: 'Confirm Subscription',
+      unsubscribe: 'Unsubscribe From Alerts',
+    };
+
+    if (!supportedActions[action]) {
+      return htmlStatusPage_('Unknown Action', 'Unsupported request action.');
+    }
+
+    // Scanner-safe confirmation gate: prevents automated email security crawlers
+    // from mutating state via single-hop GET prefetching.
+    if (!confirmed) {
+      var confirmUrl =
+        ScriptApp.getService().getUrl() +
+        '?action=' +
+        encodeURIComponent(action) +
+        '&token=' +
+        encodeURIComponent(token) +
+        '&confirm=1';
+      return htmlConfirmActionPage_(
+        supportedActions[action],
+        'Click the button below to complete this action for ' + PUBLICATION_NAME + '.',
+        confirmUrl,
+        supportedActions[action],
+      );
     }
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -965,6 +1006,39 @@ function htmlStatusPage_(heading, message) {
     '</p>' +
     '<hr style="border: 0; border-top: 1px dotted #b8860b; margin: 28px 0;" />' +
     '<p style="font-family: sans-serif; font-size: 13px; color: #737373;">You may close this tab now.</p>' +
+    '</body></html>';
+
+  return HtmlService.createHtmlOutput(html)
+    .setTitle(heading)
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+}
+
+function htmlConfirmActionPage_(heading, message, confirmUrl, buttonLabel) {
+  var html =
+    '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<title>' +
+    escapeHtml_(heading) +
+    ' — ' +
+    escapeHtml_(PUBLICATION_NAME) +
+    '</title></head>' +
+    '<body style="font-family: Georgia, serif; background: #ffffff; color: #1f1f1f; max-width: 600px; margin: 64px auto; padding: 24px; line-height: 1.65;">' +
+    '<p style="font-family: sans-serif; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #b8860b;">' +
+    escapeHtml_(PUBLICATION_NAME) +
+    '</p>' +
+    '<h1 style="margin: 8px 0 14px; font-size: 28px;">' +
+    escapeHtml_(heading) +
+    '</h1>' +
+    '<p style="font-size: 18px; color: #444;">' +
+    escapeHtml_(message) +
+    '</p>' +
+    '<p style="margin: 26px 0;">' +
+    '<a href="' +
+    escapeHtml_(confirmUrl) +
+    '" target="_top" style="display: inline-block; background: #1a2b49; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-family: sans-serif; font-size: 13px; font-weight: bold;">' +
+    escapeHtml_(buttonLabel) +
+    '</a></p>' +
+    '<hr style="border: 0; border-top: 1px dotted #b8860b; margin: 28px 0;" />' +
+    '<p style="font-family: sans-serif; font-size: 13px; color: #737373;">If you did not click this link yourself, simply close this tab.</p>' +
     '</body></html>';
 
   return HtmlService.createHtmlOutput(html)
