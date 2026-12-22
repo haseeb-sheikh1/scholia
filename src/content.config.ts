@@ -7,6 +7,13 @@ const httpUrlSchema = z
     message: 'URL must start with http:// or https://',
   });
 
+const safeCoverPathSchema = z
+  .string()
+  .refine(
+    (val) => /^(?:\.\.?\/|\/|https:\/\/)/i.test(val.trim()),
+    { message: 'Cover path must be relative or https://' },
+  );
+
 const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
   z.object({
     title: z.string(),
@@ -15,7 +22,7 @@ const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
     authorBio: z.string().optional(),
     publishedAt: z.coerce.date(),
     deck: z.string(),
-    coverImage: z.union([image(), z.string()]).optional(),
+    coverImage: z.union([image(), safeCoverPathSchema]).optional(),
     coverAlt: z.string().optional(),
     subjects: z.array(z.string()).default([]),
     tags: z.array(z.string()).default([]),

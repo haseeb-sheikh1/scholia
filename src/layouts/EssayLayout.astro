@@ -224,57 +224,57 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
       <RelatedGrid items={relatedEntries} />
     </div>
   </article>
-</BaseLayout>
 
-<script>
-  function highlightFootnoteById(id: string) {
-    const cleanId = id.replace(/^#/, '');
-    if (!cleanId) return;
-    const target = document.getElementById(cleanId);
-    if (!target) return;
-
-    const details = target.closest('details.essay-footnotes') as HTMLDetailsElement | null;
-    if (details && !details.open) {
-      details.open = true;
-    }
-
-    document
-      .querySelectorAll('.essay-footnotes__content li.is-highlighted')
-      .forEach((el) => el.classList.remove('is-highlighted'));
-
-    target.classList.add('is-highlighted');
-
-    requestAnimationFrame(() => {
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  }
-
-  document.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]').forEach((refLink) => {
-    refLink.addEventListener('click', (e) => {
-      const href = refLink.getAttribute('href');
-      if (!href || !href.startsWith('#')) return;
-      e.preventDefault();
-      history.replaceState(null, '', href);
-      highlightFootnoteById(href);
-    });
-  });
-
-  document.querySelectorAll<HTMLAnchorElement>('a[data-footnote-backref]').forEach((backLink) => {
-    backLink.addEventListener('click', (e) => {
-      const href = backLink.getAttribute('href');
-      if (!href || !href.startsWith('#')) return;
-      const target = document.getElementById(href.slice(1));
+  <script>
+    function highlightFootnoteById(id: string) {
+      const cleanId = id.replace(/^#/, '');
+      if (!cleanId) return;
+      const target = document.getElementById(cleanId);
       if (!target) return;
-      e.preventDefault();
-      history.replaceState(null, '', href);
-      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  });
 
-  if (window.location.hash) {
-    const target = document.getElementById(window.location.hash.slice(1));
-    if (target?.closest('details.essay-footnotes')) {
-      highlightFootnoteById(window.location.hash);
+      const details = target.closest('details.essay-footnotes') as HTMLDetailsElement | null;
+      if (details && !details.open) {
+        details.open = true;
+      }
+
+      document
+        .querySelectorAll('.essay-footnotes__content li.is-highlighted')
+        .forEach((el) => el.classList.remove('is-highlighted'));
+
+      target.classList.add('is-highlighted');
+
+      requestAnimationFrame(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
     }
-  }
-</script>
+
+    document.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]').forEach((refLink) => {
+      refLink.addEventListener('click', (e) => {
+        const href = refLink.getAttribute('href');
+        if (!href || !href.startsWith('#')) return;
+        e.preventDefault();
+        history.replaceState(null, '', href);
+        highlightFootnoteById(href);
+      });
+    });
+
+    document.querySelectorAll<HTMLAnchorElement>('a[data-footnote-backref]').forEach((backLink) => {
+      backLink.addEventListener('click', (e) => {
+        const href = backLink.getAttribute('href');
+        if (!href || !href.startsWith('#')) return;
+        const target = document.getElementById(href.slice(1));
+        if (!target) return;
+        e.preventDefault();
+        history.replaceState(null, '', href);
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+
+    if (window.location.hash) {
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (target?.closest('details.essay-footnotes')) {
+        highlightFootnoteById(window.location.hash);
+      }
+    }
+  </script>
+</BaseLayout>
