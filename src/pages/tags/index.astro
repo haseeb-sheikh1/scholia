@@ -18,17 +18,23 @@ const tags = Array.from(buildTaxonomyCounts(all, 'tags').values()).sort(
   </header>
 
   <section class="section-band">
-    <ul class="meta-chip-list" style="justify-content: center;">
-      {
-        tags.map((tag) => (
-          <li>
-            <a href={`/tags/${tag.slug}`} class="meta-chip">
-              <span>{tag.name}</span>
-              <span class="meta-chip__count">({tag.count})</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
+    {
+      tags.length > 0 ? (
+        <ul class="meta-chip-list" style="justify-content: center;">
+          {tags.map((tag) => (
+            <li>
+              <a href={`/tags/${tag.slug}`} class="meta-chip">
+                <span>{tag.name}</span>
+                <span class="meta-chip__count">({tag.count})</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p style="text-align: center; color: var(--color-ink-muted); font-style: italic;">
+          No tags added yet. Browse <a href="/subjects">Subjects</a> instead.
+        </p>
+      )
+    }
   </section>
 </BaseLayout>

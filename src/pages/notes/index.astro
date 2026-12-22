@@ -20,8 +20,16 @@ const notes = all.filter((item) => item.kind === 'notes');
   </header>
 
   <section class="section-band">
-    <div class="card-grid-3">
-      {notes.map((item) => <EntryCard item={item} />)}
-    </div>
+    {
+      notes.length > 0 ? (
+        <div class="card-grid-3">
+          {notes.map((item) => <EntryCard item={item} />)}
+        </div>
+      ) : (
+        <p style="text-align: center; color: var(--color-ink-muted); font-style: italic;">
+          No notes published yet.
+        </p>
+      )
+    }
   </section>
 </BaseLayout>

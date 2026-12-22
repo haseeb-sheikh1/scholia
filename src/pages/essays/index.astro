@@ -20,8 +20,16 @@ const essays = all.filter((item) => item.kind === 'essays');
   </header>
 
   <section class="section-band">
-    <div class="card-grid-3">
-      {essays.map((item) => <EntryCard item={item} />)}
-    </div>
+    {
+      essays.length > 0 ? (
+        <div class="card-grid-3">
+          {essays.map((item) => <EntryCard item={item} />)}
+        </div>
+      ) : (
+        <p style="text-align: center; color: var(--color-ink-muted); font-style: italic;">
+          No essays published yet. Check back soon, or browse <a href="/notes">Notes</a>.
+        </p>
+      )
+    }
   </section>
 </BaseLayout>

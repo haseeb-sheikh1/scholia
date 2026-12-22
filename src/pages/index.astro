@@ -76,25 +76,33 @@ const subjectCounts = Array.from(
     )
   }
 
-  <section class="section-band">
-    <div class="section-band__header">
-      <h2 class="section-band__title">Recent Essays</h2>
-      <a href="/essays" class="section-band__more">All Essays →</a>
-    </div>
-    <div class="card-grid-3">
-      {essayItems.slice(0, 3).map((item) => <EntryCard item={item} />)}
-    </div>
-  </section>
+  {
+    essayItems.length > 0 && (
+      <section class="section-band">
+        <div class="section-band__header">
+          <h2 class="section-band__title">Recent Essays</h2>
+          <a href="/essays" class="section-band__more">All Essays →</a>
+        </div>
+        <div class="card-grid-3">
+          {essayItems.slice(0, 3).map((item) => <EntryCard item={item} />)}
+        </div>
+      </section>
+    )
+  }
 
-  <section class="section-band">
-    <div class="section-band__header">
-      <h2 class="section-band__title">Study Notes &amp; Marginalia</h2>
-      <a href="/notes" class="section-band__more">All Notes →</a>
-    </div>
-    <div class="card-grid-3">
-      {noteItems.slice(0, 3).map((item) => <EntryCard item={item} />)}
-    </div>
-  </section>
+  {
+    noteItems.length > 0 && (
+      <section class="section-band">
+        <div class="section-band__header">
+          <h2 class="section-band__title">Notes &amp; Poems</h2>
+          <a href="/notes" class="section-band__more">All Notes →</a>
+        </div>
+        <div class="card-grid-3">
+          {noteItems.slice(0, 3).map((item) => <EntryCard item={item} />)}
+        </div>
+      </section>
+    )
+  }
 
   {
     subjectCounts.length > 0 && (
