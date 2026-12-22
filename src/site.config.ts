@@ -3,7 +3,7 @@ export const SITE = {
   tagline: 'Notes, Essays & Poetry',
   description:
     'Writing by Haseeb Sheikh: essays, poems, notes, and reflections.',
-  url: 'https://scholia.paperphilo4.workers.dev',
+  url: 'https://scholia.unsent-letters.workers.dev',
   language: 'en-US',
   author: 'Haseeb Sheikh',
   licenseNotice: '© Haseeb Sheikh',

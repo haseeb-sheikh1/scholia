@@ -26,7 +26,7 @@ var PUBLICATION_NAME = 'Scholia';
 // Only URLs starting with one of these active site origins are accepted in reminder emails.
 // Update this list if you switch to a new domain later.
 var ALLOWED_SITE_ORIGINS = [
-  'https://scholia.paperphilo4.workers.dev',
+  'https://scholia.unsent-letters.workers.dev',
 ];
 
 var MAX_PAYLOAD_BYTES = 4096;
