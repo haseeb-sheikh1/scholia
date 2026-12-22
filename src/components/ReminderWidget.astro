@@ -290,6 +290,7 @@ const showReminderTab = mode === 'both';
           // Use text/plain;charset=utf-8 to avoid CORS OPTIONS preflight failures on 302 redirects.
           const res = await fetch(endpoint, {
             method: 'POST',
+            credentials: 'omit',
             headers: {
               'Content-Type': 'text/plain;charset=utf-8',
             },

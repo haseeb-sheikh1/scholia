@@ -22,6 +22,7 @@
 var REMINDERS_SHEET = 'Reminders';
 var SUBSCRIBERS_SHEET = 'Subscribers';
 var PUBLICATION_NAME = 'Scholia';
+var PRIMARY_SITE_URL = 'https://scholia.unsent-letters.workers.dev';
 
 // Only URLs starting with one of these active site origins are accepted in reminder emails.
 // Update this list if you switch to a new domain later.
@@ -116,6 +117,25 @@ function doPost(e) {
       return jsonResponse_({ ok: true, message: 'Request received.' });
     }
 
+    var action = String(payload.action || '').toLowerCase().trim();
+    if (action === 'confirm') {
+      var confirmOp = String(payload.op || '').toLowerCase().trim();
+      var confirmToken = String(payload.token || '').trim();
+      var outcome = executeConfirmationAction_(confirmOp, confirmToken);
+      if (!outcome.ok) {
+        return jsonResponse_({ ok: false, error: outcome.message });
+      }
+      return jsonResponse_({
+        ok: true,
+        heading: outcome.heading,
+        message: outcome.message,
+      });
+    }
+
+    if (action !== 'remind' && action !== 'subscribe') {
+      return jsonResponse_({ ok: false, error: 'Unsupported action.' });
+    }
+
     var email = normalizeEmail_(payload.email);
     if (!isValidEmail_(email)) {
       return jsonResponse_({ ok: false, error: 'Please provide a valid email address.' });
@@ -126,11 +146,6 @@ function doPost(e) {
         ok: false,
         error: 'Daily email limit reached. Please try again tomorrow.',
       });
-    }
-
-    var action = String(payload.action || '').toLowerCase().trim();
-    if (action !== 'remind' && action !== 'subscribe') {
-      return jsonResponse_({ ok: false, error: 'Unsupported action.' });
     }
 
     // Enforce global hourly/daily anti-abuse caps before sending any verification mail
@@ -271,9 +286,8 @@ function handleReminderPost_(email, payload) {
 
   recordVerificationSent_(email);
 
-  var webAppUrl = ScriptApp.getService().getUrl();
-  var verifyUrl = webAppUrl + '?action=verify&token=' + encodeURIComponent(token);
-  var cancelUrl = webAppUrl + '?action=cancel&token=' + encodeURIComponent(token);
+  var verifyUrl = buildConfirmUrl_('verify', token);
+  var cancelUrl = buildConfirmUrl_('cancel', token);
 
   var subject = PUBLICATION_NAME + ': confirm your reading reminder';
   var plainBody =
@@ -385,9 +399,8 @@ function handleSubscribePost_(email) {
 
   recordVerificationSent_(email);
 
-  var webAppUrl = ScriptApp.getService().getUrl();
-  var verifyUrl = webAppUrl + '?action=verify_sub&token=' + encodeURIComponent(token);
-  var unsubUrl = webAppUrl + '?action=unsubscribe&token=' + encodeURIComponent(token);
+  var verifyUrl = buildConfirmUrl_('verify_sub', token);
+  var unsubUrl = buildConfirmUrl_('unsubscribe', token);
 
   var subject = PUBLICATION_NAME + ': confirm your subscription';
   var plainBody =
@@ -483,7 +496,7 @@ function doGet(e) {
     // from mutating state via single-hop GET prefetching.
     if (!confirmed) {
       var confirmUrl =
-        ScriptApp.getService().getUrl() +
+        getPublicWebAppUrl_() +
         '?action=' +
         encodeURIComponent(action) +
         '&token=' +
@@ -497,169 +510,221 @@ function doGet(e) {
       );
     }
 
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var now = new Date();
-    var ttlCutoffMs = now.getTime() - PENDING_TTL_DAYS * 24 * 60 * 60 * 1000;
-
-    if (action === 'verify' || action === 'cancel' || action === 'snooze') {
-      var remSheet = ensureSheetWithHeaders_(ss, REMINDERS_SHEET, REMINDER_HEADERS);
-      var remRows = remSheet.getDataRange().getValues();
-      for (var i = 1; i < remRows.length; i++) {
-        if (String(remRows[i][0]) !== token) continue;
-
-        var rowIndex = i + 1;
-        var currentStatus = String(remRows[i][6] || '');
-        var title = String(remRows[i][2] || 'your piece').replace(/^'/, '');
-
-        if (action === 'verify') {
-          if (currentStatus === 'SCHEDULED') {
-            return htmlStatusPage_(
-              'Already Confirmed',
-              'Your reminder for "' + title + '" is already scheduled.',
-            );
-          }
-          if (currentStatus !== 'PENDING_VERIFY') {
-            return htmlStatusPage_(
-              'Link Expired',
-              'This confirmation link is no longer active.',
-            );
-          }
-          var createdMs = Date.parse(String(remRows[i][7] || ''));
-          if (!isNaN(createdMs) && createdMs < ttlCutoffMs) {
-            remSheet.getRange(rowIndex, 7).setValue('EXPIRED');
-            return htmlStatusPage_(
-              'Link Expired',
-              'This confirmation link has expired. Please submit a new reminder on ' +
-                PUBLICATION_NAME +
-                '.',
-            );
-          }
-
-          remSheet.getRange(rowIndex, 7).setValue('SCHEDULED');
-          remSheet.getRange(rowIndex, 9).setValue(now.toISOString());
-          return htmlStatusPage_(
-            'Reminder Scheduled',
-            'Your reminder for "' +
-              title +
-              '" is confirmed for ' +
-              String(remRows[i][5]) +
-              '.',
-          );
-        }
-
-        if (action === 'cancel') {
-          if (currentStatus === 'PENDING_VERIFY' || currentStatus === 'SCHEDULED') {
-            remSheet.getRange(rowIndex, 7).setValue('CANCELLED');
-            return htmlStatusPage_(
-              'Reminder Cancelled',
-              'Your reminder for "' + title + '" has been cancelled.',
-            );
-          }
-          return htmlStatusPage_(
-            'Already Updated',
-            'This reminder is already ' + currentStatus.toLowerCase() + '.',
-          );
-        }
-
-        if (action === 'snooze') {
-          if (currentStatus !== 'SCHEDULED' && currentStatus !== 'SENT') {
-            return htmlStatusPage_(
-              'Cannot Snooze',
-              'Only confirmed reminders can be snoozed.',
-            );
-          }
-          var sentMs = Date.parse(String(remRows[i][9] || ''));
-          if (
-            currentStatus === 'SENT' &&
-            !isNaN(sentMs) &&
-            now.getTime() - sentMs > 30 * 24 * 60 * 60 * 1000
-          ) {
-            return htmlStatusPage_(
-              'Snooze Window Expired',
-              'This reminder was sent over 30 days ago. Please schedule a fresh reminder on ' +
-                PUBLICATION_NAME +
-                '.',
-            );
-          }
-          var snoozeDate = new Date();
-          snoozeDate.setDate(snoozeDate.getDate() + 7);
-          var snoozeStr = formatDateOnly_(snoozeDate);
-          remSheet.getRange(rowIndex, 6).setValue(snoozeStr);
-          remSheet.getRange(rowIndex, 7).setValue('SCHEDULED');
-          return htmlStatusPage_(
-            'Reminder Snoozed 7 Days',
-            'We will remind you about "' + title + '" on ' + snoozeStr + '.',
-          );
-        }
-      }
-      return htmlStatusPage_(
-        'Link Not Found',
-        'This reminder link could not be found or has expired.',
-      );
-    }
-
-    if (action === 'verify_sub' || action === 'unsubscribe') {
-      var subSheet = ensureSheetWithHeaders_(ss, SUBSCRIBERS_SHEET, SUBSCRIBER_HEADERS);
-      var subRows = subSheet.getDataRange().getValues();
-      for (var j = 1; j < subRows.length; j++) {
-        if (String(subRows[j][0]) !== token) continue;
-
-        var subRowIndex = j + 1;
-        var subStatus = String(subRows[j][2] || '');
-
-        if (action === 'verify_sub') {
-          if (subStatus === 'VERIFIED') {
-            return htmlStatusPage_(
-              'Already Subscribed',
-              'Your email is already confirmed for ' + PUBLICATION_NAME + '.',
-            );
-          }
-          if (subStatus !== 'PENDING_VERIFY') {
-            return htmlStatusPage_(
-              'Link Expired',
-              'This confirmation link is no longer active.',
-            );
-          }
-          var subCreatedMs = Date.parse(String(subRows[j][3] || ''));
-          if (!isNaN(subCreatedMs) && subCreatedMs < ttlCutoffMs) {
-            subSheet.getRange(subRowIndex, 3).setValue('EXPIRED');
-            return htmlStatusPage_(
-              'Link Expired',
-              'This confirmation link has expired. Please subscribe again on ' +
-                PUBLICATION_NAME +
-                '.',
-            );
-          }
-
-          subSheet.getRange(subRowIndex, 3).setValue('VERIFIED');
-          subSheet.getRange(subRowIndex, 5).setValue(now.toISOString());
-          return htmlStatusPage_(
-            'Subscription Confirmed',
-            'Thank you! You are now subscribed to new posts from ' +
-              PUBLICATION_NAME +
-              '.',
-          );
-        }
-
-        if (action === 'unsubscribe') {
-          subSheet.getRange(subRowIndex, 3).setValue('UNSUBSCRIBED');
-          subSheet.getRange(subRowIndex, 6).setValue(now.toISOString());
-          return htmlStatusPage_(
-            'Unsubscribed',
-            'You have been removed from ' + PUBLICATION_NAME + ' email alerts.',
-          );
-        }
-      }
-      return htmlStatusPage_(
-        'Link Not Found',
-        'This subscription link could not be found.',
-      );
-    }
-
-    return htmlStatusPage_('Unknown Action', 'Unsupported request action.');
+    var outcome = executeConfirmationAction_(action, token);
+    return htmlStatusPage_(outcome.heading, outcome.message);
   } finally {
     lock.releaseLock();
   }
+}
+
+function executeConfirmationAction_(action, token) {
+  if (!isValidUuid_(token)) {
+    return {
+      ok: false,
+      heading: 'Invalid Link',
+      message: 'This link is malformed or invalid.',
+    };
+  }
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var now = new Date();
+  var ttlCutoffMs = now.getTime() - PENDING_TTL_DAYS * 24 * 60 * 60 * 1000;
+
+  if (action === 'verify' || action === 'cancel' || action === 'snooze') {
+    var remSheet = ensureSheetWithHeaders_(ss, REMINDERS_SHEET, REMINDER_HEADERS);
+    var remRows = remSheet.getDataRange().getValues();
+    for (var i = 1; i < remRows.length; i++) {
+      if (String(remRows[i][0]) !== token) continue;
+
+      var rowIndex = i + 1;
+      var currentStatus = String(remRows[i][6] || '');
+      var title = String(remRows[i][2] || 'your piece').replace(/^'/, '');
+
+      if (action === 'verify') {
+        if (currentStatus === 'SCHEDULED') {
+          return {
+            ok: true,
+            heading: 'Already Confirmed',
+            message: 'Your reminder for "' + title + '" is already scheduled.',
+          };
+        }
+        if (currentStatus !== 'PENDING_VERIFY') {
+          return {
+            ok: false,
+            heading: 'Link Expired',
+            message: 'This confirmation link is no longer active.',
+          };
+        }
+        var createdMs = Date.parse(String(remRows[i][7] || ''));
+        if (!isNaN(createdMs) && createdMs < ttlCutoffMs) {
+          remSheet.getRange(rowIndex, 7).setValue('EXPIRED');
+          return {
+            ok: false,
+            heading: 'Link Expired',
+            message:
+              'This confirmation link has expired. Please submit a new reminder on ' +
+              PUBLICATION_NAME +
+              '.',
+          };
+        }
+
+        remSheet.getRange(rowIndex, 7).setValue('SCHEDULED');
+        remSheet.getRange(rowIndex, 9).setValue(now.toISOString());
+        return {
+          ok: true,
+          heading: 'Reminder Scheduled',
+          message:
+            'Your reminder for "' +
+            title +
+            '" is confirmed for ' +
+            String(remRows[i][5]) +
+            '.',
+        };
+      }
+
+      if (action === 'cancel') {
+        if (currentStatus === 'PENDING_VERIFY' || currentStatus === 'SCHEDULED') {
+          remSheet.getRange(rowIndex, 7).setValue('CANCELLED');
+          return {
+            ok: true,
+            heading: 'Reminder Cancelled',
+            message: 'Your reminder for "' + title + '" has been cancelled.',
+          };
+        }
+        return {
+          ok: true,
+          heading: 'Already Updated',
+          message: 'This reminder is already ' + currentStatus.toLowerCase() + '.',
+        };
+      }
+
+      if (action === 'snooze') {
+        if (currentStatus !== 'SCHEDULED' && currentStatus !== 'SENT') {
+          return {
+            ok: false,
+            heading: 'Cannot Snooze',
+            message: 'Only confirmed reminders can be snoozed.',
+          };
+        }
+        var sentMs = Date.parse(String(remRows[i][9] || ''));
+        if (
+          currentStatus === 'SENT' &&
+          !isNaN(sentMs) &&
+          now.getTime() - sentMs > 30 * 24 * 60 * 60 * 1000
+        ) {
+          return {
+            ok: false,
+            heading: 'Snooze Window Expired',
+            message:
+              'This reminder was sent over 30 days ago. Please schedule a fresh reminder on ' +
+              PUBLICATION_NAME +
+              '.',
+          };
+        }
+        var snoozeDate = new Date();
+        snoozeDate.setDate(snoozeDate.getDate() + 7);
+        var snoozeStr = formatDateOnly_(snoozeDate);
+        remSheet.getRange(rowIndex, 6).setValue(snoozeStr);
+        remSheet.getRange(rowIndex, 7).setValue('SCHEDULED');
+        return {
+          ok: true,
+          heading: 'Reminder Snoozed 7 Days',
+          message: 'We will remind you about "' + title + '" on ' + snoozeStr + '.',
+        };
+      }
+    }
+    return {
+      ok: false,
+      heading: 'Link Not Found',
+      message: 'This reminder link could not be found or has expired.',
+    };
+  }
+
+  if (action === 'verify_sub' || action === 'unsubscribe') {
+    var subSheet = ensureSheetWithHeaders_(ss, SUBSCRIBERS_SHEET, SUBSCRIBER_HEADERS);
+    var subRows = subSheet.getDataRange().getValues();
+    for (var j = 1; j < subRows.length; j++) {
+      if (String(subRows[j][0]) !== token) continue;
+
+      var subRowIndex = j + 1;
+      var subStatus = String(subRows[j][2] || '');
+
+      if (action === 'verify_sub') {
+        if (subStatus === 'VERIFIED') {
+          return {
+            ok: true,
+            heading: 'Already Subscribed',
+            message: 'Your email is already confirmed for ' + PUBLICATION_NAME + '.',
+          };
+        }
+        if (subStatus !== 'PENDING_VERIFY') {
+          return {
+            ok: false,
+            heading: 'Link Expired',
+            message: 'This confirmation link is no longer active.',
+          };
+        }
+        var subCreatedMs = Date.parse(String(subRows[j][3] || ''));
+        if (!isNaN(subCreatedMs) && subCreatedMs < ttlCutoffMs) {
+          subSheet.getRange(subRowIndex, 3).setValue('EXPIRED');
+          return {
+            ok: false,
+            heading: 'Link Expired',
+            message:
+              'This confirmation link has expired. Please subscribe again on ' +
+              PUBLICATION_NAME +
+              '.',
+          };
+        }
+
+        subSheet.getRange(subRowIndex, 3).setValue('VERIFIED');
+        subSheet.getRange(subRowIndex, 5).setValue(now.toISOString());
+        return {
+          ok: true,
+          heading: 'Subscription Confirmed',
+          message:
+            'Thank you! You are now subscribed to new posts from ' +
+            PUBLICATION_NAME +
+            '.',
+        };
+      }
+
+      if (action === 'unsubscribe') {
+        subSheet.getRange(subRowIndex, 3).setValue('UNSUBSCRIBED');
+        subSheet.getRange(subRowIndex, 6).setValue(now.toISOString());
+        return {
+          ok: true,
+          heading: 'Unsubscribed',
+          message: 'You have been removed from ' + PUBLICATION_NAME + ' email alerts.',
+        };
+      }
+    }
+    return {
+      ok: false,
+      heading: 'Link Not Found',
+      message: 'This subscription link could not be found.',
+    };
+  }
+
+  return {
+    ok: false,
+    heading: 'Unknown Action',
+    message: 'Unsupported request action.',
+  };
+}
+
+function getPublicWebAppUrl_() {
+  return String(ScriptApp.getService().getUrl() || '').replace(/\/dev$/, '/exec');
+}
+
+function buildConfirmUrl_(op, token) {
+  return (
+    PRIMARY_SITE_URL +
+    '/confirm/?op=' +
+    encodeURIComponent(op) +
+    '&token=' +
+    encodeURIComponent(token)
+  );
 }
 
 /**
@@ -680,7 +745,6 @@ function processDueReminders() {
     var now = new Date();
     var todayStr = formatDateOnly_(now);
     var ttlCutoffMs = now.getTime() - PENDING_TTL_DAYS * 24 * 60 * 60 * 1000;
-    var webAppUrl = ScriptApp.getService().getUrl();
 
     for (var i = 1; i < rows.length; i++) {
       var rowIndex = i + 1;
@@ -718,8 +782,8 @@ function processDueReminders() {
       );
       var note = String(rows[i][4] || '').replace(/^'/, '');
 
-      var snoozeUrl = webAppUrl + '?action=snooze&token=' + encodeURIComponent(token);
-      var cancelUrl = webAppUrl + '?action=cancel&token=' + encodeURIComponent(token);
+      var snoozeUrl = buildConfirmUrl_('snooze', token);
+      var cancelUrl = buildConfirmUrl_('cancel', token);
 
       var subject = PUBLICATION_NAME + ' reminder: ' + essayTitle;
       var plainBody =
@@ -798,7 +862,6 @@ function sendNewEssayBroadcast(title, url, summary) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var sheet = ensureSheetWithHeaders_(ss, SUBSCRIBERS_SHEET, SUBSCRIBER_HEADERS);
     var rows = sheet.getDataRange().getValues();
-    var webAppUrl = ScriptApp.getService().getUrl();
     var safeUrl = sanitizeAllowedSiteUrl_(url || '');
     var cleanTitle = sanitizeSingleLine_(title || 'New Writing', 180);
     var cleanSummary = sanitizeSingleLine_(summary || '', 320);
@@ -816,7 +879,7 @@ function sendNewEssayBroadcast(title, url, summary) {
       var email = normalizeEmail_(String(rows[i][1]).replace(/^'/, ''));
       if (!isValidEmail_(email)) continue;
 
-      var unsubUrl = webAppUrl + '?action=unsubscribe&token=' + encodeURIComponent(token);
+      var unsubUrl = buildConfirmUrl_('unsubscribe', token);
 
       var subject = PUBLICATION_NAME + ': ' + cleanTitle;
       var plainBody =

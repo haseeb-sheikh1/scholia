@@ -1,0 +1,189 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+
+const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
+---
+
+<BaseLayout
+  title="Confirm Action"
+  description={`Confirm your reading reminder or email update preference on ${SITE.title}.`}
+>
+  <article class="essay-article">
+    <div class="editorial-grid">
+      <header class="essay-header">
+        <span class="category-pill">Confirmation</span>
+        <h1 class="essay-header__title" id="confirm-heading">Confirm Your Request</h1>
+        <p class="essay-header__deck" id="confirm-desc">
+          Click the button below to complete your request for {SITE.title}.
+        </p>
+      </header>
+
+      <div class="essay-prose">
+        <div
+          class="reminder-widget"
+          id="confirm-widget"
+          data-endpoint={endpoint}
+          style="margin-top: 0;"
+        >
+          <p class="reminder-widget__desc" id="confirm-detail">
+            Verifying link details…
+          </p>
+
+          <div class="reminder-form__actions" id="confirm-actions">
+            <button type="button" class="pill-btn" id="confirm-btn">
+              Confirm
+            </button>
+            <a href="/" class="pill-btn pill-btn--outline">Return to {SITE.title}</a>
+          </div>
+
+          <div
+            class="reminder-status"
+            id="confirm-status"
+            hidden
+            role="status"
+            aria-live="polite"
+          ></div>
+        </div>
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  const ACTION_COPY: Record<
+    string,
+    { heading: string; desc: string; detail: string; button: string }
+  > = {
+    verify: {
+      heading: 'Confirm Reading Reminder',
+      desc: 'Confirm that you would like to schedule this reading reminder.',
+      detail: 'Click below to schedule your reminder.',
+      button: 'Confirm & Schedule Reminder',
+    },
+    cancel: {
+      heading: 'Cancel Reading Reminder',
+      desc: 'Cancel this scheduled reading reminder.',
+      detail: 'Click below to cancel this reminder permanently.',
+      button: 'Cancel Reminder',
+    },
+    snooze: {
+      heading: 'Snooze Reminder 7 Days',
+      desc: 'Move this reading reminder forward by one week.',
+      detail: 'Click below to reschedule this reminder for 7 days from today.',
+      button: 'Snooze 7 Days',
+    },
+    verify_sub: {
+      heading: 'Confirm Subscription',
+      desc: 'Confirm that you would like email updates when new writing is published.',
+      detail: 'Click below to complete your subscription.',
+      button: 'Confirm Subscription',
+    },
+    unsubscribe: {
+      heading: 'Unsubscribe From Updates',
+      desc: 'Remove your email address from future post notifications.',
+      detail: 'Click below to unsubscribe immediately.',
+      button: 'Unsubscribe',
+    },
+  };
+
+  const widget = document.getElementById('confirm-widget');
+  const headingEl = document.getElementById('confirm-heading');
+  const descEl = document.getElementById('confirm-desc');
+  const detailEl = document.getElementById('confirm-detail');
+  const confirmBtn = document.getElementById('confirm-btn') as HTMLButtonElement | null;
+  const statusEl = document.getElementById('confirm-status');
+
+  const params = new URLSearchParams(window.location.search);
+  const op = (params.get('op') || params.get('action') || '').trim().toLowerCase();
+  const token = (params.get('token') || '').trim();
+  const endpoint = (widget?.dataset.endpoint || '').trim();
+
+  const uuidValid =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      token,
+    );
+  const copy = ACTION_COPY[op];
+
+  function setStatus(kind: 'success' | 'error' | 'info', msg: string) {
+    if (!statusEl) return;
+    statusEl.className = `reminder-status reminder-status--${kind}`;
+    statusEl.textContent = msg;
+    statusEl.hidden = false;
+  }
+
+  if (!copy || !uuidValid) {
+    if (headingEl) headingEl.textContent = 'Invalid or Incomplete Link';
+    if (descEl) descEl.textContent = 'This confirmation link appears to be invalid or incomplete.';
+    if (detailEl) detailEl.textContent = 'Please check the link in your email or submit a new request on Scholia.';
+    if (confirmBtn) confirmBtn.hidden = true;
+  } else {
+    if (headingEl) headingEl.textContent = copy.heading;
+    if (descEl) descEl.textContent = copy.desc;
+    if (detailEl) detailEl.textContent = copy.detail;
+    if (confirmBtn) confirmBtn.textContent = copy.button;
+
+    confirmBtn?.addEventListener('click', async () => {
+      if (!endpoint) {
+        setStatus('error', 'Email confirmation service is not configured.');
+        return;
+      }
+
+      confirmBtn.disabled = true;
+      setStatus('info', 'Processing your confirmation…');
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          credentials: 'omit',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8',
+          },
+          body: JSON.stringify({
+            action: 'confirm',
+            op,
+            token,
+          }),
+          redirect: 'follow',
+        });
+
+        const text = await res.text();
+        let result: {
+          ok?: boolean;
+          heading?: string;
+          message?: string;
+          error?: string;
+        } = {};
+        try {
+          result = JSON.parse(text);
+        } catch {
+          result = {
+            ok: false,
+            error: 'Unexpected response from the confirmation service.',
+          };
+        }
+
+        if (res.ok && result.ok !== false) {
+          if (headingEl && result.heading) headingEl.textContent = result.heading;
+          setStatus(
+            'success',
+            result.message || 'Done. Your request has been completed.',
+          );
+          confirmBtn.hidden = true;
+        } else {
+          setStatus(
+            'error',
+            result.error || 'Could not complete confirmation. The link may have expired.',
+          );
+          confirmBtn.disabled = false;
+        }
+      } catch {
+        setStatus(
+          'error',
+          'Network error reaching the confirmation service. Please try again.',
+        );
+        confirmBtn.disabled = false;
+      }
+    });
+  }
+</script>
