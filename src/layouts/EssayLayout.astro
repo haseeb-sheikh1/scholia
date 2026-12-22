@@ -93,10 +93,7 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
       <footer class="essay-meta-footer" data-pagefind-ignore>
         <div class="author-box">
           <p class="author-box__name">{author}</p>
-          <p class="author-box__license">
-            {authorBio ? `${authorBio} ` : ''}
-            {SITE.licenseNotice}
-          </p>
+          {authorBio && <p class="author-box__license">{authorBio}</p>}
         </div>
 
         {

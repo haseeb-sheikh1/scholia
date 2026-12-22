@@ -9,7 +9,6 @@ import ReminderWidget from './ReminderWidget.astro';
       <p class="site-footer__brand">{SITE.title}</p>
       <p class="site-footer__desc">{SITE.description}</p>
       <p class="site-footer__desc">
-        <a href="/rss.xml">Subscribe via RSS 2.0</a> ·
         <a href="/archive-index">A–Z Subject &amp; Topic Index</a>
       </p>
     </div>
@@ -22,7 +21,7 @@ import ReminderWidget from './ReminderWidget.astro';
         <li><a href="/subjects">Browse by Subject</a></li>
         <li><a href="/tags">Browse by Tag</a></li>
         <li><a href="/archive-index">A–Z Index</a></li>
-        <li><a href="/about">About &amp; Editorial Colophon</a></li>
+        <li><a href="/about">About Scholia</a></li>
       </ul>
     </div>
 
@@ -34,6 +33,6 @@ import ReminderWidget from './ReminderWidget.astro';
 
   <div class="site-footer__bottom">
     <span>{SITE.licenseNotice}</span>
-    <span>Built with Astro &amp; Pagefind · Zero-Cost Static Edition</span>
+    <span>{SITE.title}</span>
   </div>
 </footer>

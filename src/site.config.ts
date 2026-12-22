@@ -1,13 +1,12 @@
 export const SITE = {
   title: 'Scholia',
-  tagline: 'Commentaries, Marginalia & Historical Essays',
+  tagline: 'Notes, Essays & Poetry',
   description:
-    'An independent editorial journal and research notebook publishing long-form essays, primary-source notes, and illustrated histories.',
+    'Writing by Haseeb Sheikh: essays, poems, notes, and reflections.',
   url: 'https://scholia.paperphilo4.workers.dev',
   language: 'en-US',
-  author: 'Editorial Desk',
-  licenseNotice:
-    'Published as an open-access archival journal. Unless otherwise noted, original essays and study notes are shared under CC BY-SA 4.0.',
+  author: 'Haseeb Sheikh',
+  licenseNotice: '© Haseeb Sheikh',
   supportLabel: 'Subscribe',
   navLinks: [
     { label: 'Essays', href: '/essays' },
