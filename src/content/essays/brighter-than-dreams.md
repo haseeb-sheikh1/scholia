@@ -9,8 +9,14 @@ publishedAt: 2026-12-22
 deck: >-
   standing at the window at night, watching the dark move, until one small light
   touches my hand and takes the weight of the giants off my chest.
+coverImage: ../../assets/images/Screenshot 2026-12-22 171701.png
 subjects:
   - poetry
-featured: false
+  - night
+  - reflection
+indexLetter: B
+indexTerm: Brighter than dreams
+featured: true
 draft: false
 ---
+`written on one of those nights that feel too heavy to sleep through, right until they don't.`
