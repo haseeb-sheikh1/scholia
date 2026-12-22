@@ -46,6 +46,7 @@ html {
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: clip;
 }
 
 body {
@@ -58,6 +59,11 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 main {
@@ -537,6 +543,7 @@ a:hover {
 
 .essay-prose > blockquote p {
   margin: 0 0 0.7em;
+  white-space: pre-line;
 }
 
 .essay-prose > blockquote p:last-child {
@@ -1093,6 +1100,11 @@ a[data-footnote-backref]:hover {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
+}
+
+.reminder-field[hidden] {
+  display: none;
 }
 
 .reminder-field label {
@@ -1264,6 +1276,8 @@ a[data-footnote-backref]:hover {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .archive-header {
@@ -1517,12 +1531,21 @@ a[data-footnote-backref]:hover {
 
 @media (max-width: 720px) {
   body {
-    font-size: 1.15rem;
+    font-size: 1.12rem;
+  }
+
+  .site-header__inner {
+    padding: 0 16px;
   }
 
   .site-header__top {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 38px minmax(0, 1fr) 38px;
+    gap: 10px;
     padding: 12px 0;
+  }
+
+  .site-header__left {
+    display: contents;
   }
 
   .site-nav {
@@ -1531,8 +1554,31 @@ a[data-footnote-backref]:hover {
 
   .mobile-menu-btn {
     display: inline-flex;
+    order: 1;
+    justify-self: start;
   }
 
+  .site-wordmark {
+    order: 2;
+    justify-self: center;
+    white-space: normal;
+    font-size: 1.45rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .site-wordmark__sub {
+    display: none;
+  }
+
+  .header-search-btn {
+    order: 3;
+    justify-self: end;
+    padding: 8px 10px;
+    height: 38px;
+  }
+
+  .site-header__right,
   .header-rss-link,
   .site-header__right .pill-btn {
     display: none;
@@ -1542,12 +1588,88 @@ a[data-footnote-backref]:hover {
     display: none;
   }
 
+  .editorial-grid,
+  .editorial-wide-wrap,
+  .related-section {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .home-hero {
+    padding: 24px 16px 28px;
+  }
+
+  .home-hero__grid {
+    gap: 22px;
+  }
+
+  .home-hero__deck {
+    font-size: 1.05rem;
+  }
+
+  .section-band {
+    padding: 28px 16px;
+  }
+
+  .archive-header {
+    padding: 28px 16px 20px;
+  }
+
   .essay-article {
-    padding-top: 28px;
+    padding-top: 24px;
+    padding-bottom: 44px;
+  }
+
+  .essay-header {
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+  }
+
+  .essay-header__deck {
+    font-size: 1.1rem;
+  }
+
+  .essay-prose > p {
+    font-size: 1.12rem;
+    line-height: 1.66;
+  }
+
+  .essay-prose > blockquote {
+    margin: 1.4em 0;
+    padding: 0.25em 0 0.25em 1.05em;
+    font-size: 1.06rem;
+    line-height: 1.58;
+  }
+
+  .reminder-widget {
+    padding: 18px 16px;
+  }
+
+  .reminder-widget__tabs {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .reminder-tab {
+    width: 100%;
+    text-align: center;
   }
 
   .reminder-form__row {
     grid-template-columns: 1fr;
+  }
+
+  .reminder-field input,
+  .reminder-field select,
+  .reminder-field textarea {
+    width: 100%;
+    max-width: 100%;
+    font-size: 1rem;
+  }
+
+  .site-footer {
+    padding: 32px 16px 28px;
   }
 
   .card-grid-4,
