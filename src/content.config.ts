@@ -18,7 +18,7 @@ const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
   z.object({
     title: z.string(),
     subtitle: z.string().optional(),
-    author: z.string().default('Editorial Desk'),
+    author: z.string().default('Haseeb Sheikh'),
     authorBio: z.string().optional(),
     publishedAt: z.coerce.date(),
     deck: z.string(),

@@ -1,18 +1,18 @@
-# Scholia — Owner's Handbook & Site Management Guide
+# Scholia — Site Management & Publishing Guide
 
-Welcome to your complete guide for writing, publishing, customizing, and maintaining **Scholia**—built on a **$0 / zero-credit-card** stack.
+Operational reference for writing, publishing, customizing, and maintaining **Scholia**.
 
 ---
 
-## 1. Your 4 Bookmarks (Control Center)
+## 1. Control Center
 
-| Purpose | Link | Account to Use |
+| Purpose | Location | Account |
 | :--- | :--- | :--- |
 | **Write, Edit & Delete Posts** (Main CMS) | [app.pagescms.org](https://app.pagescms.org/) | GitHub (`haseeb-sheikh1`) |
-| **Fallback Self-Hosted Editor** | `https://<your-live-domain>/admin/` | GitHub Fine-Grained PAT |
-| **View Readers, Reminders & Subscribers** | [sheets.google.com](https://sheets.google.com/) → **Scholia Reminders** | Gmail (`paperphilo4@gmail.com`) |
+| **Fallback Editor** | [scholia.unsent-letters.workers.dev/admin/](https://scholia.unsent-letters.workers.dev/admin/) | GitHub Fine-Grained PAT |
+| **Reminders & Subscribers Sheet** | [sheets.google.com](https://sheets.google.com/) → **Scholia Reminders** | Dedicated site Gmail |
 | **Hosting, Builds & Live Domain** | [dash.cloudflare.com](https://dash.cloudflare.com/) → **Workers & Pages → scholia** | Cloudflare account |
-| **Code & File Backup** | [github.com/haseeb-sheikh1/scholia](https://github.com/haseeb-sheikh1/scholia) | GitHub (`haseeb-sheikh1`) |
+| **Source Repository** | [github.com/haseeb-sheikh1/scholia](https://github.com/haseeb-sheikh1/scholia) | GitHub (`haseeb-sheikh1`) |
 
 ---
 
@@ -63,45 +63,42 @@ You never need to touch code to publish. Everything happens in your browser via 
 2. Pages CMS commits the `.md` file to GitHub.
 3. Cloudflare detects the new commit, runs `npm run build` (including the **Pagefind** search index and **RSS** feed), and updates your live site in **~60 seconds**.
 
-### Removing the 2 Sample Posts
-When you are ready to remove the placeholder examples:
-- In Pages CMS, open **Essays** → `The Combinatory Wheel and the Universal Calculus` → click the **`...` menu → Delete**.
-- Open **Study Notes** → `John Locke and the Method of Commonplacing` → click **`...` → Delete**.
-*(Keep at least 1 published Essay or Note live so the homepage always has content to display.)*
+### Removing a Post
+Open the entry in Pages CMS and click the **`...` menu → Delete**. Keep at least one published Essay or Note live so the homepage always has content to display.
 
 ---
 
-## 3. Managing Email Reminders & New-Essay Alerts
+## 3. Managing Email Reminders & New-Post Alerts
 
-Your email backend lives in your **`Scholia Reminders`** Google Sheet (`paperphilo4@gmail.com`).
+Your email backend lives in your **`Scholia Reminders`** Google Sheet (under your dedicated site Google account).
 
 ### Viewing & Moderating Reminders (`Reminders` Tab)
 Each row tracks one reader's reminder:
-- `PENDING_VERIFY`: Reader submitted the form, waiting for them to click the confirmation link in their email.
-- `SCHEDULED`: Verified! Will be emailed automatically on `remind_at`.
+- `PENDING_VERIFY`: Reader submitted the form, waiting for confirmation.
+- `SCHEDULED`: Confirmed; scheduled to send on `remind_at`.
 - `SENT`: Reminder delivered (with `sent_at` timestamp).
-- `CANCELLED`: Reader clicked Cancel.
+- `CANCELLED` / `EXPIRED`: Cancelled or timed out after 7 days.
 - To manually cancel a reminder, change its `status` cell to `CANCELLED`.
 
 ### Viewing Subscribers (`Subscribers` Tab)
-- Only rows with `status = VERIFIED` are active subscribers.
-- Readers who click unsubscribe change to `UNSUBSCRIBED`.
+- Only rows with `status = VERIFIED` receive broadcasts.
+- Readers who unsubscribe change to `UNSUBSCRIBED`.
 
-### Sending a "New Essay" Email to Subscribers
-Whenever you publish a new essay and want to notify your verified subscribers:
-1. Open your **`Scholia Reminders`** Google Sheet → **Extensions → Apps Script** *(use a single-account or Incognito Chrome window signed into `paperphilo4@gmail.com` if you have multiple Google accounts)*.
-2. Scroll to the bottom of `Code.gs` and temporarily add a small runner function (or edit a reusable one):
+### Sending a "New Post" Broadcast to Subscribers
+Whenever you publish a new piece and want to notify verified subscribers:
+1. Open your **`Scholia Reminders`** Google Sheet → **Extensions → Apps Script** *(in an isolated Chrome profile signed into only your dedicated site Gmail)*.
+2. Add or update a helper at the bottom of `Code.gs`:
    ```javascript
    function sendLatestIssue() {
      sendNewEssayBroadcast(
-       'Your Essay Title Here',
-       'https://your-live-domain/essays/your-essay-slug/',
-       'A brief one-sentence summary of the essay.'
+       'Your Title Here',
+       'https://scholia.unsent-letters.workers.dev/essays/your-slug/',
+       'A brief one-sentence summary.'
      );
    }
    ```
-3. Save (`Ctrl + S`), pick **`sendLatestIssue`** in the toolbar dropdown, and click **Run**.
-4. **Daily Limit Reminder:** Free Gmail allows **100 recipients/day**. The script automatically pauses if the remaining daily quota drops to `5` or below.
+3. Save (`Ctrl + S`), select **`sendLatestIssue`** in the toolbar dropdown, and click **Run**.
+4. **Daily Limit:** Free Gmail allows **100 recipients/day**; the script pauses automatically if remaining daily quota drops to `5`.
 
 ### Important Rule If You Edit `Code.gs`
 If you ever change anything inside Google Apps Script, you must publish a new version for the live web endpoint (`/exec`) to update:
@@ -147,5 +144,5 @@ Wait ~60 seconds for Cloudflare to rebuild automatically.
 
 - **"No URLs enabled" / site unreachable:** Cloudflare → **Workers & Pages → `scholia` → Domains** → toggle **Production** `workers.dev` ON.
 - **Email form says "Reminder backend not yet configured":** Cloudflare → **Settings → Variables and secrets (Build)** → ensure `PUBLIC_REMINDER_ENDPOINT` is set to your exact Google Apps Script `/exec` URL, then trigger a **Retry build** under **Deployments**.
-- **Google Apps Script shows "Sorry, unable to open the file at present":** You have multiple Gmail accounts signed into one Chrome profile (`authuser=5`). Open an **Incognito** window (`Ctrl + Shift + N`) signed into **only** `paperphilo4@gmail.com`.
+- **Google Apps Script shows "Sorry, unable to open the file at present":** Multiple Google accounts are signed into one Chrome profile (`authuser=N`). Use a dedicated Chrome profile or Incognito window (`Ctrl + Shift + N`) signed into only your site Gmail account.
 - **Search shows "Index is generated at build time" during local `npm run dev`:** Pagefind only indexes built HTML—run `npm run build` then `npm run preview` to test search locally.

@@ -36,7 +36,7 @@ const showReminderTab = mode === 'both';
           aria-selected="true"
           data-tab="reminder"
         >
-          Remind Me About This Essay
+          Remind Me Later
         </button>
         <button
           type="button"
@@ -45,7 +45,7 @@ const showReminderTab = mode === 'both';
           aria-selected="false"
           data-tab="subscribe"
         >
-          Notify Me of New Essays
+          Email Updates
         </button>
       </div>
     ) : null
@@ -96,7 +96,7 @@ const showReminderTab = mode === 'both';
             name="note"
             rows="2"
             maxlength="280"
-            placeholder="e.g., Revisit the section on Llull's combinatory wheels"
+            placeholder="e.g., A thought or stanza to revisit later"
           ></textarea>
         </div>
 
@@ -127,7 +127,7 @@ const showReminderTab = mode === 'both';
     novalidate
   >
     <p class="reminder-widget__desc" style={compact ? 'font-size: 0.94rem; margin-bottom: 10px;' : undefined}>
-      Receive a gentle email alert when new essays and archival notes are published. Zero spam; verify once.
+      Receive an email when new essays, poems, or notes are published.
     </p>
 
     <div class="reminder-field">
@@ -155,7 +155,7 @@ const showReminderTab = mode === 'both';
     </div>
 
     <div class="reminder-form__actions">
-      <button type="submit" class="pill-btn">Subscribe to New Essays</button>
+      <button type="submit" class="pill-btn">Subscribe</button>
     </div>
 
     <div class="reminder-status" data-status="subscribe" hidden role="status" aria-live="polite"></div>

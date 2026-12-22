@@ -1,9 +1,9 @@
 {
-  "name": "editorial-archive",
+  "name": "scholia",
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "Zero-cost editorial essay and notes publishing platform modeled on The Public Domain Review.",
+  "description": "Scholia — editorial publishing platform for essays, notes, and poetry.",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",

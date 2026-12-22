@@ -1,0 +1,23 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page Not Found" description="The requested page could not be found.">
+  <article class="essay-article">
+    <div class="editorial-grid">
+      <header class="essay-header">
+        <span class="category-pill">404</span>
+        <h1 class="essay-header__title">Page Not Found</h1>
+        <p class="essay-header__deck">
+          The page you are looking for does not exist or may have been moved.
+        </p>
+      </header>
+
+      <div class="essay-prose">
+        <p>
+          You can return to the <a href="/">home page</a>, browse <a href="/notes">notes &amp; poems</a>, explore <a href="/essays">essays</a>, or use Search in the header to find what you were looking for.
+        </p>
+      </div>
+    </div>
+  </article>
+</BaseLayout>

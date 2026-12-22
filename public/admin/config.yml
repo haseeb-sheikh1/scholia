@@ -21,7 +21,7 @@ collections:
     fields:
       - { label: "Title", name: "title", widget: "string", required: true }
       - { label: "Subtitle", name: "subtitle", widget: "string", required: false }
-      - { label: "Author", name: "author", widget: "string", default: "Editorial Desk" }
+      - { label: "Author", name: "author", widget: "string", default: "Haseeb Sheikh" }
       - { label: "Author Bio", name: "authorBio", widget: "string", required: false }
       - { label: "Published Date", name: "publishedAt", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
       - { label: "Deck / Standfirst", name: "deck", widget: "text", required: true }
@@ -36,7 +36,7 @@ collections:
       - { label: "Body", name: "body", widget: "markdown" }
 
   - name: "notes"
-    label: "Study Notes"
+    label: "Notes & Poems"
     folder: "src/content/notes"
     create: true
     extension: "md"
@@ -45,7 +45,7 @@ collections:
     fields:
       - { label: "Title", name: "title", widget: "string", required: true }
       - { label: "Subtitle", name: "subtitle", widget: "string", required: false }
-      - { label: "Author", name: "author", widget: "string", default: "Editorial Desk" }
+      - { label: "Author", name: "author", widget: "string", default: "Haseeb Sheikh" }
       - { label: "Author Bio", name: "authorBio", widget: "string", required: false }
       - { label: "Published Date", name: "publishedAt", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false, format: "YYYY-MM-DD" }
       - { label: "Deck / Standfirst", name: "deck", widget: "text", required: true }

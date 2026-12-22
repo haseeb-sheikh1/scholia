@@ -24,7 +24,7 @@ content:
       - name: author
         label: Author
         type: string
-        default: Editorial Desk
+        default: Haseeb Sheikh
       - name: authorBio
         label: Author Bio
         type: string
@@ -102,7 +102,7 @@ content:
         type: rich-text
 
   - name: notes
-    label: Study Notes
+    label: Notes & Poems
     type: collection
     path: src/content/notes
     filename: "{primary}.md"
@@ -121,7 +121,7 @@ content:
       - name: author
         label: Author
         type: string
-        default: Editorial Desk
+        default: Haseeb Sheikh
       - name: authorBio
         label: Author Bio
         type: string
