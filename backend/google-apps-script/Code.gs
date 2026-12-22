@@ -1,31 +1,43 @@
 /**
  * ============================================================================
- * Scholia — Free Email Reminder & Subscription Backend
+ * Scholia — Hardened Free Email Reminder & Subscription Backend
  * Platform: Google Apps Script + Google Sheets + Gmail (MailApp)
  * Cost: $0 · Zero credit card · No custom domain required
  * ============================================================================
  *
- * SETUP:
- * 1. Create a Google Sheet and open Extensions -> Apps Script.
- * 2. Paste this entire file into Code.gs and save.
- * 3. Run `setupSheets()` once from the editor to create the `Reminders`
- *    and `Subscribers` tabs with header rows.
- * 4. Click Deploy -> New deployment -> Web app:
- *      - Execute as: Me
- *      - Who has access: Anyone
- * 5. Copy the `/exec` URL and set it as `PUBLIC_REMINDER_ENDPOINT` in your
- *    Cloudflare Pages environment variables (and `.env` locally).
- * 6. In Apps Script Triggers (clock icon), add a Time-driven Hourly trigger
- *    for `processDueReminders`.
+ * SECURITY CONTROLS BUILT IN:
+ * - LockService concurrency lock (prevents race conditions & duplicate sends)
+ * - Strict payload size cap, field length caps, and newline/control-char stripping
+ * - Spreadsheet Formula Injection neutralization (escapes =, +, -, @, tab, CR)
+ * - Strict ALLOWED_SITE_ORIGINS check on essayUrl (blocks phishing link injection)
+ * - Canonical email rate limiting (blocks Gmail +alias/dot-trick spam bombing)
+ * - 24h resend cooldown + global hourly/daily verification caps (protects Gmail quota)
+ * - Strict UUID v4 token validation & one-time state-machine transitions
+ * - Clickjacking protection (XFrameOptionsMode.DEFAULT)
  *
- * IMPORTANT: Whenever you edit Code.gs, choose Deploy -> Manage deployments
- * -> Edit (pencil) -> Version: "New version" -> Deploy.
+ * IMPORTANT: After updating Code.gs in Apps Script, always deploy a NEW VERSION:
+ * Deploy -> Manage deployments -> Edit (pencil) -> Version: "New version" -> Deploy.
  */
 
 var REMINDERS_SHEET = 'Reminders';
 var SUBSCRIBERS_SHEET = 'Subscribers';
 var PUBLICATION_NAME = 'Scholia';
+
+// Only URLs starting with one of these origins are accepted in reminder emails.
+// Add your final custom domain or pages.dev URL here if you change it later.
+var ALLOWED_SITE_ORIGINS = [
+  'https://scholia.paperphilo4.workers.dev',
+  'https://scholia.scholia-journal.workers.dev',
+  'https://scholia-journal.pages.dev',
+];
+
+var MAX_PAYLOAD_BYTES = 4096;
 var MAX_ACTIVE_REMINDERS_PER_EMAIL = 5;
+var MAX_VERIFY_PER_EMAIL_PER_DAY = 3;
+var MAX_GLOBAL_VERIFY_PER_HOUR = 15;
+var MAX_GLOBAL_VERIFY_PER_DAY = 50;
+var PENDING_TTL_DAYS = 7;
+var MAX_REMIND_DAYS_AHEAD = 366;
 var MIN_QUOTA_RESERVE = 5;
 
 var REMINDER_HEADERS = [
@@ -78,12 +90,28 @@ function ensureSheetWithHeaders_(ss, name, headers) {
  * Uses text/plain;charset=utf-8 from the browser to avoid CORS OPTIONS preflight.
  */
 function doPost(e) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    return jsonResponse_({
+      ok: false,
+      error: 'Service is busy. Please wait a few seconds and try again.',
+    });
+  }
+
   try {
     if (!e || !e.postData || !e.postData.contents) {
       return jsonResponse_({ ok: false, error: 'Empty request body.' });
     }
 
-    var payload = JSON.parse(e.postData.contents);
+    var rawBody = String(e.postData.contents);
+    if (rawBody.length > MAX_PAYLOAD_BYTES) {
+      return jsonResponse_({ ok: false, error: 'Request payload is too large.' });
+    }
+
+    var payload = JSON.parse(rawBody);
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return jsonResponse_({ ok: false, error: 'Invalid request payload.' });
+    }
 
     // Honeypot check: silently pretend success to deter dumb bots
     if (payload.website_url && String(payload.website_url).trim() !== '') {
@@ -95,24 +123,39 @@ function doPost(e) {
       return jsonResponse_({ ok: false, error: 'Please provide a valid email address.' });
     }
 
-    if (MailApp.getRemainingDailyQuota() < 2) {
+    if (MailApp.getRemainingDailyQuota() <= MIN_QUOTA_RESERVE) {
       return jsonResponse_({
         ok: false,
-        error: 'Daily email quota reached. Please try again tomorrow.',
+        error: 'Daily email limit reached. Please try again tomorrow.',
       });
     }
 
-    var action = String(payload.action || 'remind').toLowerCase();
-    if (action === 'subscribe') {
-      return handleSubscribePost_(email);
+    var action = String(payload.action || '').toLowerCase().trim();
+    if (action !== 'remind' && action !== 'subscribe') {
+      return jsonResponse_({ ok: false, error: 'Unsupported action.' });
     }
 
-    return handleReminderPost_(email, payload);
+    // Enforce global hourly/daily anti-abuse caps before sending any verification mail
+    var rateCheck = checkGlobalAndEmailRateLimit_(email);
+    if (!rateCheck.allowed) {
+      return jsonResponse_({ ok: false, error: rateCheck.reason });
+    }
+
+    var result;
+    if (action === 'subscribe') {
+      result = handleSubscribePost_(email);
+    } else {
+      result = handleReminderPost_(email, payload);
+    }
+
+    return result;
   } catch (err) {
     return jsonResponse_({
       ok: false,
-      error: 'Unable to process request: ' + (err && err.message ? err.message : String(err)),
+      error: 'Unable to process your request right now. Please try again later.',
     });
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -120,29 +163,77 @@ function handleReminderPost_(email, payload) {
   var remindAtStr = String(payload.remindAt || '').trim();
   var remindDate = parseDateOnly_(remindAtStr);
   if (!remindDate) {
-    return jsonResponse_({ ok: false, error: 'Invalid reminder date format (expected YYYY-MM-DD).' });
+    return jsonResponse_({ ok: false, error: 'Invalid reminder date format.' });
   }
 
   var todayStart = startOfToday_();
+  var maxFuture = new Date(todayStart.getTime());
+  maxFuture.setDate(maxFuture.getDate() + MAX_REMIND_DAYS_AHEAD);
+
   if (remindDate.getTime() < todayStart.getTime()) {
     return jsonResponse_({ ok: false, error: 'Reminder date must be today or in the future.' });
+  }
+  if (remindDate.getTime() > maxFuture.getTime()) {
+    return jsonResponse_({
+      ok: false,
+      error: 'Reminder date must be within the next 12 months.',
+    });
+  }
+
+  // Strictly validate essayUrl against ALLOWED_SITE_ORIGINS to block phishing links
+  var rawEssayUrl = String(payload.essayUrl || '').trim();
+  var essayUrl = sanitizeAllowedSiteUrl_(rawEssayUrl);
+  if (rawEssayUrl && !essayUrl) {
+    return jsonResponse_({
+      ok: false,
+      error: 'Invalid article URL origin.',
+    });
   }
 
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ensureSheetWithHeaders_(ss, REMINDERS_SHEET, REMINDER_HEADERS);
   var rows = sheet.getDataRange().getValues();
+  var canonicalEmail = canonicalEmailForRateLimit_(email);
+  var now = new Date();
+  var dayAgoMs = now.getTime() - 24 * 60 * 60 * 1000;
 
-  // Enforce per-email active reminder limit (PENDING_VERIFY or SCHEDULED)
   var activeCount = 0;
+  var recentPendingForSameUrl = false;
+  var dateStr = formatDateOnly_(remindDate);
+
   for (var i = 1; i < rows.length; i++) {
-    var rowEmail = normalizeEmail_(rows[i][1]);
+    var rowCanon = canonicalEmailForRateLimit_(normalizeEmail_(rows[i][1]));
     var rowStatus = String(rows[i][6] || '');
     if (
-      rowEmail === email &&
+      rowCanon === canonicalEmail &&
       (rowStatus === 'PENDING_VERIFY' || rowStatus === 'SCHEDULED')
     ) {
       activeCount++;
+      if (rowStatus === 'PENDING_VERIFY') {
+        var createdMs = Date.parse(String(rows[i][7] || ''));
+        var rowUrl = String(rows[i][3] || '').replace(/^'/, '');
+        var rowDate =
+          rows[i][5] instanceof Date
+            ? formatDateOnly_(rows[i][5])
+            : String(rows[i][5] || '').trim();
+        if (
+          !isNaN(createdMs) &&
+          createdMs >= dayAgoMs &&
+          rowUrl === essayUrl &&
+          rowDate === dateStr
+        ) {
+          recentPendingForSameUrl = true;
+        }
+      }
     }
+  }
+
+  if (recentPendingForSameUrl) {
+    return jsonResponse_({
+      ok: true,
+      message:
+        'A confirmation email for this reminder was already sent recently. Please check your inbox (and spam folder).',
+    });
   }
 
   if (activeCount >= MAX_ACTIVE_REMINDERS_PER_EMAIL) {
@@ -156,138 +247,75 @@ function handleReminderPost_(email, payload) {
   }
 
   var token = Utilities.getUuid();
-  var essayTitle = String(payload.essayTitle || 'Selected Essay').trim().slice(0, 180);
-  var essayUrl = sanitizeHttpUrl_(String(payload.essayUrl || '').trim());
-  var note = String(payload.note || '').trim().slice(0, 280);
-  var nowIso = new Date().toISOString();
+  var essayTitle = sanitizeSingleLine_(payload.essayTitle || 'Selected Essay', 180);
+  var note = sanitizeSingleLine_(payload.note || '', 280);
+  var nowIso = now.toISOString();
 
   sheet.appendRow([
     token,
-    email,
-    essayTitle,
-    essayUrl,
-    note,
-    formatDateOnly_(remindDate),
+    sanitizeSheetCell_(email),
+    sanitizeSheetCell_(essayTitle),
+    sanitizeSheetCell_(essayUrl),
+    sanitizeSheetCell_(note),
+    dateStr,
     'PENDING_VERIFY',
     nowIso,
     '',
     '',
   ]);
 
+  recordVerificationSent_(email);
+
   var webAppUrl = ScriptApp.getService().getUrl();
   var verifyUrl = webAppUrl + '?action=verify&token=' + encodeURIComponent(token);
   var cancelUrl = webAppUrl + '?action=cancel&token=' + encodeURIComponent(token);
 
-  var subject = '[' + PUBLICATION_NAME + '] Confirm your reading reminder: ' + essayTitle;
+  var subject = PUBLICATION_NAME + ': confirm your reading reminder';
   var plainBody =
-    'You requested a reading reminder for "' +
+    'Hello,\n\n' +
+    'You asked to receive a reading reminder on ' +
+    dateStr +
+    ' for:\n' +
     essayTitle +
-    '" on ' +
-    formatDateOnly_(remindDate) +
-    '.\n\n' +
+    '\n\n' +
     (note ? 'Your note: ' + note + '\n\n' : '') +
-    'Confirm & Schedule Reminder:\n' +
+    'Confirm and schedule this reminder:\n' +
     verifyUrl +
     '\n\n' +
-    'Cancel / Ignore:\n' +
+    'Cancel or ignore:\n' +
     cancelUrl +
-    '\n\nIf you did not request this, you can safely ignore this message.';
+    '\n\n' +
+    'If you did not request this reminder, you can safely ignore this email.\n' +
+    '— ' +
+    PUBLICATION_NAME;
 
   var htmlBody =
-    '<div style="font-family: Georgia, serif; max-width: 580px; margin: 0 auto; color: #1f1f1f; line-height: 1.6;">' +
-    '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #b8860b;">' +
+    '<div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #1f1f1f; line-height: 1.6;">' +
+    '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #737373;">' +
     escapeHtml_(PUBLICATION_NAME) +
     '</p>' +
-    '<h2 style="margin: 8px 0 12px;">Confirm Your Reading Reminder</h2>' +
     '<p>You asked to be reminded on <strong>' +
-    escapeHtml_(formatDateOnly_(remindDate)) +
-    '</strong> to revisit:</p>' +
-    '<p style="font-size: 18px; margin: 12px 0;"><strong>' +
+    escapeHtml_(dateStr) +
+    '</strong> to revisit <strong>' +
     escapeHtml_(essayTitle) +
-    '</strong></p>' +
+    '</strong>.</p>' +
     (note
       ? '<blockquote style="border-left: 2px dotted #b8860b; padding-left: 12px; color: #555; font-style: italic;">' +
         escapeHtml_(note) +
         '</blockquote>'
       : '') +
-    '<p style="margin: 24px 0;">' +
-    '<a href="' +
+    '<p><a href="' +
     escapeHtml_(verifyUrl) +
-    '" style="background: #1a2b49; color: #ffffff; padding: 10px 20px; border-radius: 999px; text-decoration: none; font-family: sans-serif; font-size: 13px; font-weight: bold;">Verify &amp; Schedule Reminder</a>' +
-    '</p>' +
+    '">Confirm and schedule this reminder</a></p>' +
     '<p style="font-family: sans-serif; font-size: 12px; color: #737373;">' +
-    'Didn\'t request this? <a href="' +
+    'Did not request this? <a href="' +
     escapeHtml_(cancelUrl) +
-    '">Cancel this reminder</a> or ignore this email.' +
+    '">Cancel this reminder</a> or ignore this message.' +
     '</p></div>';
 
   MailApp.sendEmail({
     to: email,
-    subject: subject,
-    body: plainBody,
-    htmlBody: htmlBody,
-  });
-
-  return jsonResponse_({
-    ok: true,
-    message:
-      'Verification email sent to ' +
-      email +
-      '. Click the link in your inbox to schedule your reminder.',
-  });
-}
-
-function handleSubscribePost_(email) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ensureSheetWithHeaders_(ss, SUBSCRIBERS_SHEET, SUBSCRIBER_HEADERS);
-  var rows = sheet.getDataRange().getValues();
-
-  for (var i = 1; i < rows.length; i++) {
-    if (normalizeEmail_(rows[i][1]) === email && rows[i][2] === 'VERIFIED') {
-      return jsonResponse_({
-        ok: true,
-        message: 'This email address is already subscribed to new essay alerts.',
-      });
-    }
-  }
-
-  var token = Utilities.getUuid();
-  var nowIso = new Date().toISOString();
-  sheet.appendRow([token, email, 'PENDING_VERIFY', nowIso, '', '']);
-
-  var webAppUrl = ScriptApp.getService().getUrl();
-  var verifyUrl = webAppUrl + '?action=verify_sub&token=' + encodeURIComponent(token);
-  var unsubUrl = webAppUrl + '?action=unsubscribe&token=' + encodeURIComponent(token);
-
-  var subject = '[' + PUBLICATION_NAME + '] Confirm your subscription to new essays';
-  var plainBody =
-    'Please confirm you would like to receive alerts when new essays are published at ' +
-    PUBLICATION_NAME +
-    '.\n\nConfirm subscription:\n' +
-    verifyUrl +
-    '\n\nIgnore / Unsubscribe:\n' +
-    unsubUrl;
-
-  var htmlBody =
-    '<div style="font-family: Georgia, serif; max-width: 580px; margin: 0 auto; color: #1f1f1f; line-height: 1.6;">' +
-    '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #b8860b;">' +
-    escapeHtml_(PUBLICATION_NAME) +
-    '</p>' +
-    '<h2>Confirm Your Essay Alert Subscription</h2>' +
-    '<p>Click below to verify your email address for occasional notifications when new essays and study notes appear.</p>' +
-    '<p style="margin: 24px 0;">' +
-    '<a href="' +
-    escapeHtml_(verifyUrl) +
-    '" style="background: #1a2b49; color: #ffffff; padding: 10px 20px; border-radius: 999px; text-decoration: none; font-family: sans-serif; font-size: 13px; font-weight: bold;">Confirm Subscription</a>' +
-    '</p>' +
-    '<p style="font-family: sans-serif; font-size: 12px; color: #737373;">' +
-    'Didn\'t sign up? <a href="' +
-    escapeHtml_(unsubUrl) +
-    '">Cancel</a> or ignore this email.' +
-    '</p></div>';
-
-  MailApp.sendEmail({
-    to: email,
+    name: PUBLICATION_NAME,
     subject: subject,
     body: plainBody,
     htmlBody: htmlBody,
@@ -298,39 +326,178 @@ function handleSubscribePost_(email) {
     message:
       'Confirmation email sent to ' +
       email +
-      '. Please click the link inside to complete your subscription.',
+      '. Click the link in your inbox (check spam if not visible) to schedule your reminder.',
+  });
+}
+
+function handleSubscribePost_(email) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ensureSheetWithHeaders_(ss, SUBSCRIBERS_SHEET, SUBSCRIBER_HEADERS);
+  var rows = sheet.getDataRange().getValues();
+  var canonicalEmail = canonicalEmailForRateLimit_(email);
+  var now = new Date();
+  var dayAgoMs = now.getTime() - 24 * 60 * 60 * 1000;
+
+  for (var i = 1; i < rows.length; i++) {
+    var rowCanon = canonicalEmailForRateLimit_(normalizeEmail_(rows[i][1]));
+    var rowStatus = String(rows[i][2] || '');
+    if (rowCanon !== canonicalEmail) continue;
+
+    if (rowStatus === 'VERIFIED') {
+      return jsonResponse_({
+        ok: true,
+        message: 'This email address is already subscribed to new posts.',
+      });
+    }
+
+    if (rowStatus === 'PENDING_VERIFY') {
+      var createdMs = Date.parse(String(rows[i][3] || ''));
+      if (!isNaN(createdMs) && createdMs >= dayAgoMs) {
+        return jsonResponse_({
+          ok: true,
+          message:
+            'A confirmation email was already sent to this address within the last 24 hours. Please check your inbox or spam folder.',
+        });
+      }
+    }
+  }
+
+  var token = Utilities.getUuid();
+  var nowIso = now.toISOString();
+  sheet.appendRow([
+    token,
+    sanitizeSheetCell_(email),
+    'PENDING_VERIFY',
+    nowIso,
+    '',
+    '',
+  ]);
+
+  recordVerificationSent_(email);
+
+  var webAppUrl = ScriptApp.getService().getUrl();
+  var verifyUrl = webAppUrl + '?action=verify_sub&token=' + encodeURIComponent(token);
+  var unsubUrl = webAppUrl + '?action=unsubscribe&token=' + encodeURIComponent(token);
+
+  var subject = PUBLICATION_NAME + ': confirm your subscription';
+  var plainBody =
+    'Hello,\n\n' +
+    'Please confirm you would like to receive an email when new essays, poems, or notes are published on ' +
+    PUBLICATION_NAME +
+    '.\n\n' +
+    'Confirm subscription:\n' +
+    verifyUrl +
+    '\n\n' +
+    'Ignore or unsubscribe:\n' +
+    unsubUrl +
+    '\n\n— ' +
+    PUBLICATION_NAME;
+
+  var htmlBody =
+    '<div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #1f1f1f; line-height: 1.6;">' +
+    '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #737373;">' +
+    escapeHtml_(PUBLICATION_NAME) +
+    '</p>' +
+    '<p>Please confirm you would like to hear when new essays, poems, and notes are posted on ' +
+    escapeHtml_(PUBLICATION_NAME) +
+    '.</p>' +
+    '<p><a href="' +
+    escapeHtml_(verifyUrl) +
+    '">Confirm subscription</a></p>' +
+    '<p style="font-family: sans-serif; font-size: 12px; color: #737373;">' +
+    'Did not sign up? <a href="' +
+    escapeHtml_(unsubUrl) +
+    '">Cancel</a> or ignore this message.' +
+    '</p></div>';
+
+  MailApp.sendEmail({
+    to: email,
+    name: PUBLICATION_NAME,
+    subject: subject,
+    body: plainBody,
+    htmlBody: htmlBody,
+  });
+
+  return jsonResponse_({
+    ok: true,
+    message:
+      'Confirmation email sent to ' +
+      email +
+      '. Click the link inside (check spam if not visible) to finish subscribing.',
   });
 }
 
 /**
  * Handles GET clicks from verification, cancel, snooze, and unsubscribe links.
+ * Enforces UUID format and strict one-time state transitions.
  */
 function doGet(e) {
-  var params = (e && e.parameter) || {};
-  var action = String(params.action || '').toLowerCase();
-  var token = String(params.token || '').trim();
-
-  if (!action || !token) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
     return htmlStatusPage_(
-      'Reminder Service Active',
-      'This endpoint powers double-opt-in reading reminders and essay alerts for ' +
-        PUBLICATION_NAME +
-        '.',
+      'Temporarily Busy',
+      'Please wait a few seconds and refresh this link.',
     );
   }
 
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    var params = (e && e.parameter) || {};
+    var action = String(params.action || '').toLowerCase().trim();
+    var token = String(params.token || '').trim();
 
-  if (action === 'verify' || action === 'cancel' || action === 'snooze') {
-    var remSheet = ensureSheetWithHeaders_(ss, REMINDERS_SHEET, REMINDER_HEADERS);
-    var remRows = remSheet.getDataRange().getValues();
-    for (var i = 1; i < remRows.length; i++) {
-      if (String(remRows[i][0]) === token) {
+    if (!action || !token) {
+      return htmlStatusPage_(
+        'Reminder Service Active',
+        'This service handles reading reminders and post notifications for ' +
+          PUBLICATION_NAME +
+          '.',
+      );
+    }
+
+    if (!isValidUuid_(token)) {
+      return htmlStatusPage_('Invalid Link', 'This link is malformed or invalid.');
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var now = new Date();
+    var ttlCutoffMs = now.getTime() - PENDING_TTL_DAYS * 24 * 60 * 60 * 1000;
+
+    if (action === 'verify' || action === 'cancel' || action === 'snooze') {
+      var remSheet = ensureSheetWithHeaders_(ss, REMINDERS_SHEET, REMINDER_HEADERS);
+      var remRows = remSheet.getDataRange().getValues();
+      for (var i = 1; i < remRows.length; i++) {
+        if (String(remRows[i][0]) !== token) continue;
+
         var rowIndex = i + 1;
-        var title = String(remRows[i][2] || 'your essay');
+        var currentStatus = String(remRows[i][6] || '');
+        var title = String(remRows[i][2] || 'your piece').replace(/^'/, '');
+
         if (action === 'verify') {
+          if (currentStatus === 'SCHEDULED') {
+            return htmlStatusPage_(
+              'Already Confirmed',
+              'Your reminder for "' + title + '" is already scheduled.',
+            );
+          }
+          if (currentStatus !== 'PENDING_VERIFY') {
+            return htmlStatusPage_(
+              'Link Expired',
+              'This confirmation link is no longer active.',
+            );
+          }
+          var createdMs = Date.parse(String(remRows[i][7] || ''));
+          if (!isNaN(createdMs) && createdMs < ttlCutoffMs) {
+            remSheet.getRange(rowIndex, 7).setValue('EXPIRED');
+            return htmlStatusPage_(
+              'Link Expired',
+              'This confirmation link has expired. Please submit a new reminder on ' +
+                PUBLICATION_NAME +
+                '.',
+            );
+          }
+
           remSheet.getRange(rowIndex, 7).setValue('SCHEDULED');
-          remSheet.getRange(rowIndex, 9).setValue(new Date().toISOString());
+          remSheet.getRange(rowIndex, 9).setValue(now.toISOString());
           return htmlStatusPage_(
             'Reminder Scheduled',
             'Your reminder for "' +
@@ -340,14 +507,28 @@ function doGet(e) {
               '.',
           );
         }
+
         if (action === 'cancel') {
-          remSheet.getRange(rowIndex, 7).setValue('CANCELLED');
+          if (currentStatus === 'PENDING_VERIFY' || currentStatus === 'SCHEDULED') {
+            remSheet.getRange(rowIndex, 7).setValue('CANCELLED');
+            return htmlStatusPage_(
+              'Reminder Cancelled',
+              'Your reminder for "' + title + '" has been cancelled.',
+            );
+          }
           return htmlStatusPage_(
-            'Reminder Cancelled',
-            'Your reminder for "' + title + '" has been cancelled.',
+            'Already Updated',
+            'This reminder is already ' + currentStatus.toLowerCase() + '.',
           );
         }
+
         if (action === 'snooze') {
+          if (currentStatus !== 'SCHEDULED' && currentStatus !== 'SENT') {
+            return htmlStatusPage_(
+              'Cannot Snooze',
+              'Only confirmed reminders can be snoozed.',
+            );
+          }
           var snoozeDate = new Date();
           snoozeDate.setDate(snoozeDate.getDate() + 7);
           var snoozeStr = formatDateOnly_(snoozeDate);
@@ -359,136 +540,199 @@ function doGet(e) {
           );
         }
       }
+      return htmlStatusPage_(
+        'Link Not Found',
+        'This reminder link could not be found or has expired.',
+      );
     }
-    return htmlStatusPage_('Link Not Found', 'This reminder token could not be found or has expired.');
-  }
 
-  if (action === 'verify_sub' || action === 'unsubscribe') {
-    var subSheet = ensureSheetWithHeaders_(ss, SUBSCRIBERS_SHEET, SUBSCRIBER_HEADERS);
-    var subRows = subSheet.getDataRange().getValues();
-    for (var j = 1; j < subRows.length; j++) {
-      if (String(subRows[j][0]) === token) {
+    if (action === 'verify_sub' || action === 'unsubscribe') {
+      var subSheet = ensureSheetWithHeaders_(ss, SUBSCRIBERS_SHEET, SUBSCRIBER_HEADERS);
+      var subRows = subSheet.getDataRange().getValues();
+      for (var j = 1; j < subRows.length; j++) {
+        if (String(subRows[j][0]) !== token) continue;
+
         var subRowIndex = j + 1;
+        var subStatus = String(subRows[j][2] || '');
+
         if (action === 'verify_sub') {
+          if (subStatus === 'VERIFIED') {
+            return htmlStatusPage_(
+              'Already Subscribed',
+              'Your email is already confirmed for ' + PUBLICATION_NAME + '.',
+            );
+          }
+          if (subStatus !== 'PENDING_VERIFY') {
+            return htmlStatusPage_(
+              'Link Expired',
+              'This confirmation link is no longer active.',
+            );
+          }
+          var subCreatedMs = Date.parse(String(subRows[j][3] || ''));
+          if (!isNaN(subCreatedMs) && subCreatedMs < ttlCutoffMs) {
+            subSheet.getRange(subRowIndex, 3).setValue('EXPIRED');
+            return htmlStatusPage_(
+              'Link Expired',
+              'This confirmation link has expired. Please subscribe again on ' +
+                PUBLICATION_NAME +
+                '.',
+            );
+          }
+
           subSheet.getRange(subRowIndex, 3).setValue('VERIFIED');
-          subSheet.getRange(subRowIndex, 5).setValue(new Date().toISOString());
+          subSheet.getRange(subRowIndex, 5).setValue(now.toISOString());
           return htmlStatusPage_(
             'Subscription Confirmed',
-            'Thank you! You are now subscribed to new essay alerts from ' +
+            'Thank you! You are now subscribed to new posts from ' +
               PUBLICATION_NAME +
               '.',
           );
         }
+
         if (action === 'unsubscribe') {
           subSheet.getRange(subRowIndex, 3).setValue('UNSUBSCRIBED');
-          subSheet.getRange(subRowIndex, 6).setValue(new Date().toISOString());
+          subSheet.getRange(subRowIndex, 6).setValue(now.toISOString());
           return htmlStatusPage_(
             'Unsubscribed',
-            'You have been removed from ' + PUBLICATION_NAME + ' essay alerts.',
+            'You have been removed from ' + PUBLICATION_NAME + ' email alerts.',
           );
         }
       }
+      return htmlStatusPage_(
+        'Link Not Found',
+        'This subscription link could not be found.',
+      );
     }
-    return htmlStatusPage_('Link Not Found', 'This subscription token could not be found.');
-  }
 
-  return htmlStatusPage_('Unknown Action', 'Unsupported request action.');
+    return htmlStatusPage_('Unknown Action', 'Unsupported request action.');
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**
- * Time-driven trigger (run hourly): scans SCHEDULED reminders due today or earlier
- * and sends reminder emails with Snooze 7 Days and Cancel links.
+ * Time-driven trigger (run hourly): expires stale unverified rows,
+ * scans SCHEDULED reminders due today or earlier, and sends reminder emails.
  */
 function processDueReminders() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheet = ensureSheetWithHeaders_(ss, REMINDERS_SHEET, REMINDER_HEADERS);
-  var rows = sheet.getDataRange().getValues();
-  var todayStr = formatDateOnly_(new Date());
-  var webAppUrl = ScriptApp.getService().getUrl();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) {
+    Logger.log('Skipped processDueReminders because another run holds the lock.');
+    return;
+  }
 
-  for (var i = 1; i < rows.length; i++) {
-    if (MailApp.getRemainingDailyQuota() <= MIN_QUOTA_RESERVE) {
-      Logger.log('Stopping reminder batch early to preserve daily Gmail quota.');
-      break;
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ensureSheetWithHeaders_(ss, REMINDERS_SHEET, REMINDER_HEADERS);
+    var rows = sheet.getDataRange().getValues();
+    var now = new Date();
+    var todayStr = formatDateOnly_(now);
+    var ttlCutoffMs = now.getTime() - PENDING_TTL_DAYS * 24 * 60 * 60 * 1000;
+    var webAppUrl = ScriptApp.getService().getUrl();
+
+    for (var i = 1; i < rows.length; i++) {
+      var rowIndex = i + 1;
+      var status = String(rows[i][6] || '');
+
+      // Clean up expired unverified rows
+      if (status === 'PENDING_VERIFY') {
+        var createdMs = Date.parse(String(rows[i][7] || ''));
+        if (!isNaN(createdMs) && createdMs < ttlCutoffMs) {
+          sheet.getRange(rowIndex, 7).setValue('EXPIRED');
+        }
+        continue;
+      }
+
+      if (status !== 'SCHEDULED') continue;
+
+      if (MailApp.getRemainingDailyQuota() <= MIN_QUOTA_RESERVE) {
+        Logger.log('Stopping reminder batch early to preserve daily Gmail quota.');
+        break;
+      }
+
+      var remindAtRaw = rows[i][5];
+      var remindDateStr =
+        remindAtRaw instanceof Date
+          ? formatDateOnly_(remindAtRaw)
+          : String(remindAtRaw || '').trim();
+
+      if (!remindDateStr || remindDateStr > todayStr) continue;
+
+      var token = String(rows[i][0]);
+      var email = normalizeEmail_(String(rows[i][1]).replace(/^'/, ''));
+      var essayTitle = String(rows[i][2] || 'Reading Reminder').replace(/^'/, '');
+      var essayUrl = sanitizeAllowedSiteUrl_(
+        String(rows[i][3] || '').replace(/^'/, ''),
+      );
+      var note = String(rows[i][4] || '').replace(/^'/, '');
+
+      var snoozeUrl = webAppUrl + '?action=snooze&token=' + encodeURIComponent(token);
+      var cancelUrl = webAppUrl + '?action=cancel&token=' + encodeURIComponent(token);
+
+      var subject = PUBLICATION_NAME + ' reminder: ' + essayTitle;
+      var plainBody =
+        'Here is your scheduled reading reminder from ' +
+        PUBLICATION_NAME +
+        ':\n\n' +
+        essayTitle +
+        (essayUrl ? '\nRead online: ' + essayUrl : '') +
+        (note ? '\n\nYour reading note:\n"' + note + '"' : '') +
+        '\n\nSnooze 7 days: ' +
+        snoozeUrl +
+        '\nCancel future reminders for this item: ' +
+        cancelUrl +
+        '\n\n— ' +
+        PUBLICATION_NAME;
+
+      var htmlBody =
+        '<div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #1f1f1f; line-height: 1.65;">' +
+        '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #737373;">' +
+        escapeHtml_(PUBLICATION_NAME) +
+        ' — Reading Reminder</p>' +
+        '<h2 style="margin: 8px 0 12px;">' +
+        escapeHtml_(essayTitle) +
+        '</h2>' +
+        (note
+          ? '<p style="font-family: sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #737373; margin-bottom: 4px;">Your Personal Note</p>' +
+            '<blockquote style="border-left: 2px dotted #b8860b; padding-left: 12px; color: #333; font-style: italic; margin: 0 0 18px;">' +
+            escapeHtml_(note) +
+            '</blockquote>'
+          : '') +
+        (essayUrl
+          ? '<p style="margin: 20px 0;"><a href="' +
+            escapeHtml_(essayUrl) +
+            '">Open "' +
+            escapeHtml_(essayTitle) +
+            '"</a></p>'
+          : '') +
+        '<hr style="border: 0; border-top: 1px dotted #b8860b; margin: 22px 0;" />' +
+        '<p style="font-family: sans-serif; font-size: 12px; color: #737373;">' +
+        '<a href="' +
+        escapeHtml_(snoozeUrl) +
+        '">Snooze 7 days</a> · <a href="' +
+        escapeHtml_(cancelUrl) +
+        '">Cancel</a>' +
+        '</p></div>';
+
+      MailApp.sendEmail({
+        to: email,
+        name: PUBLICATION_NAME,
+        subject: subject,
+        body: plainBody,
+        htmlBody: htmlBody,
+      });
+
+      sheet.getRange(rowIndex, 7).setValue('SENT');
+      sheet.getRange(rowIndex, 10).setValue(new Date().toISOString());
     }
-
-    var status = String(rows[i][6] || '');
-    if (status !== 'SCHEDULED') continue;
-
-    var remindAtRaw = rows[i][5];
-    var remindDateStr =
-      remindAtRaw instanceof Date
-        ? formatDateOnly_(remindAtRaw)
-        : String(remindAtRaw || '').trim();
-
-    if (!remindDateStr || remindDateStr > todayStr) continue;
-
-    var token = String(rows[i][0]);
-    var email = normalizeEmail_(rows[i][1]);
-    var essayTitle = String(rows[i][2] || 'Reading Reminder');
-    var essayUrl = sanitizeHttpUrl_(String(rows[i][3] || ''));
-    var note = String(rows[i][4] || '');
-
-    var snoozeUrl = webAppUrl + '?action=snooze&token=' + encodeURIComponent(token);
-    var cancelUrl = webAppUrl + '?action=cancel&token=' + encodeURIComponent(token);
-
-    var subject = '[' + PUBLICATION_NAME + '] Reading Reminder: ' + essayTitle;
-    var plainBody =
-      'Here is your scheduled reading reminder from ' +
-      PUBLICATION_NAME +
-      ':\n\n' +
-      essayTitle +
-      (essayUrl ? '\nRead online: ' + essayUrl : '') +
-      (note ? '\n\nYour reading note:\n"' + note + '"' : '') +
-      '\n\nSnooze 7 days: ' +
-      snoozeUrl +
-      '\nCancel future reminders for this item: ' +
-      cancelUrl;
-
-    var htmlBody =
-      '<div style="font-family: Georgia, serif; max-width: 580px; margin: 0 auto; color: #1f1f1f; line-height: 1.65;">' +
-      '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #b8860b;">' +
-      escapeHtml_(PUBLICATION_NAME) +
-      ' — Reading Reminder</p>' +
-      '<h2 style="margin: 8px 0 12px;">' +
-      escapeHtml_(essayTitle) +
-      '</h2>' +
-      (note
-        ? '<p style="font-family: sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #737373; margin-bottom: 4px;">Your Personal Note</p>' +
-          '<blockquote style="border-left: 2px dotted #b8860b; padding-left: 12px; color: #333; font-style: italic; margin: 0 0 18px;">' +
-          escapeHtml_(note) +
-          '</blockquote>'
-        : '') +
-      (essayUrl
-        ? '<p style="margin: 22px 0;"><a href="' +
-          escapeHtml_(essayUrl) +
-          '" style="background: #1a2b49; color: #ffffff; padding: 10px 20px; border-radius: 999px; text-decoration: none; font-family: sans-serif; font-size: 13px; font-weight: bold;">Open Essay</a></p>'
-        : '') +
-      '<hr style="border: 0; border-top: 1px dotted #b8860b; margin: 22px 0;" />' +
-      '<p style="font-family: sans-serif; font-size: 12px; color: #737373;">' +
-      '<a href="' +
-      escapeHtml_(snoozeUrl) +
-      '">Snooze 7 days</a> · <a href="' +
-      escapeHtml_(cancelUrl) +
-      '">Cancel</a>' +
-      '</p></div>';
-
-    MailApp.sendEmail({
-      to: email,
-      subject: subject,
-      body: plainBody,
-      htmlBody: htmlBody,
-    });
-
-    var rowIndex = i + 1;
-    sheet.getRange(rowIndex, 7).setValue('SENT');
-    sheet.getRange(rowIndex, 10).setValue(new Date().toISOString());
+  } finally {
+    lock.releaseLock();
   }
 }
 
 /**
- * Optional manual broadcast helper: run from the Apps Script editor (or a small wrapper)
- * to notify all VERIFIED subscribers when a new essay is published.
+ * Optional manual broadcast helper: run from the Apps Script editor
+ * to notify all VERIFIED subscribers when a new piece is published.
  * Respects Gmail's 100 recipients/day free limit.
  */
 function sendNewEssayBroadcast(title, url, summary) {
@@ -496,7 +740,9 @@ function sendNewEssayBroadcast(title, url, summary) {
   var sheet = ensureSheetWithHeaders_(ss, SUBSCRIBERS_SHEET, SUBSCRIBER_HEADERS);
   var rows = sheet.getDataRange().getValues();
   var webAppUrl = ScriptApp.getService().getUrl();
-  var safeUrl = sanitizeHttpUrl_(url || '');
+  var safeUrl = sanitizeAllowedSiteUrl_(url || '');
+  var cleanTitle = sanitizeSingleLine_(title || 'New Writing', 180);
+  var cleanSummary = sanitizeSingleLine_(summary || '', 320);
   var sent = 0;
 
   for (var i = 1; i < rows.length; i++) {
@@ -508,34 +754,37 @@ function sendNewEssayBroadcast(title, url, summary) {
     if (String(rows[i][2]) !== 'VERIFIED') continue;
 
     var token = String(rows[i][0]);
-    var email = normalizeEmail_(rows[i][1]);
+    var email = normalizeEmail_(String(rows[i][1]).replace(/^'/, ''));
     var unsubUrl = webAppUrl + '?action=unsubscribe&token=' + encodeURIComponent(token);
 
-    var subject = '[' + PUBLICATION_NAME + '] New Essay: ' + title;
+    var subject = PUBLICATION_NAME + ': ' + cleanTitle;
     var plainBody =
-      'A new piece has been published at ' +
+      'New writing on ' +
       PUBLICATION_NAME +
       ':\n\n' +
-      title +
+      cleanTitle +
       '\n' +
-      (summary ? summary + '\n\n' : '\n') +
-      'Read online: ' +
-      safeUrl +
-      '\n\nUnsubscribe: ' +
+      (cleanSummary ? cleanSummary + '\n\n' : '\n') +
+      (safeUrl ? 'Read online: ' + safeUrl + '\n\n' : '') +
+      'Unsubscribe: ' +
       unsubUrl;
 
     var htmlBody =
-      '<div style="font-family: Georgia, serif; max-width: 580px; margin: 0 auto; color: #1f1f1f; line-height: 1.65;">' +
-      '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #b8860b;">' +
+      '<div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #1f1f1f; line-height: 1.65;">' +
+      '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #737373;">' +
       escapeHtml_(PUBLICATION_NAME) +
-      ' — New Publication</p>' +
+      '</p>' +
       '<h2 style="margin: 8px 0 12px;">' +
-      escapeHtml_(title) +
+      escapeHtml_(cleanTitle) +
       '</h2>' +
-      (summary ? '<p style="color: #444;">' + escapeHtml_(summary) + '</p>' : '') +
-      '<p style="margin: 22px 0;"><a href="' +
-      escapeHtml_(safeUrl) +
-      '" style="background: #1a2b49; color: #ffffff; padding: 10px 20px; border-radius: 999px; text-decoration: none; font-family: sans-serif; font-size: 13px; font-weight: bold;">Read Essay</a></p>' +
+      (cleanSummary ? '<p style="color: #444;">' + escapeHtml_(cleanSummary) + '</p>' : '') +
+      (safeUrl
+        ? '<p style="margin: 20px 0;"><a href="' +
+          escapeHtml_(safeUrl) +
+          '">Read on ' +
+          escapeHtml_(PUBLICATION_NAME) +
+          '</a></p>'
+        : '') +
       '<hr style="border: 0; border-top: 1px dotted #b8860b; margin: 22px 0;" />' +
       '<p style="font-family: sans-serif; font-size: 12px; color: #737373;"><a href="' +
       escapeHtml_(unsubUrl) +
@@ -543,6 +792,7 @@ function sendNewEssayBroadcast(title, url, summary) {
 
     MailApp.sendEmail({
       to: email,
+      name: PUBLICATION_NAME,
       subject: subject,
       body: plainBody,
       htmlBody: htmlBody,
@@ -554,8 +804,103 @@ function sendNewEssayBroadcast(title, url, summary) {
 }
 
 /* ============================================================================
- * Utilities
+ * Rate Limiting, Sanitization & Validation Utilities
  * ============================================================================ */
+
+function checkGlobalAndEmailRateLimit_(email) {
+  var props = PropertiesService.getScriptProperties();
+  var now = new Date();
+  var dayKey = formatDateOnly_(now);
+  var hourKey = dayKey + '-' + String(now.getHours()).padStart(2, '0');
+
+  var stateRaw = props.getProperty('RATE_STATE');
+  var state = {
+    dayKey: dayKey,
+    dayCount: 0,
+    hourKey: hourKey,
+    hourCount: 0,
+    perEmail: {},
+  };
+
+  if (stateRaw) {
+    try {
+      var parsed = JSON.parse(stateRaw);
+      if (parsed && parsed.dayKey === dayKey) {
+        state.dayCount = Number(parsed.dayCount || 0);
+        state.perEmail = parsed.perEmail || {};
+      }
+      if (parsed && parsed.hourKey === hourKey) {
+        state.hourCount = Number(parsed.hourCount || 0);
+      }
+    } catch (ignore) {}
+  }
+
+  if (state.hourCount >= MAX_GLOBAL_VERIFY_PER_HOUR || state.dayCount >= MAX_GLOBAL_VERIFY_PER_DAY) {
+    return {
+      allowed: false,
+      reason: 'Too many requests right now. Please try again later.',
+    };
+  }
+
+  var canon = canonicalEmailForRateLimit_(email);
+  var emailCount = Number(state.perEmail[canon] || 0);
+  if (emailCount >= MAX_VERIFY_PER_EMAIL_PER_DAY) {
+    return {
+      allowed: false,
+      reason: 'Daily confirmation limit reached for this email address. Please try again tomorrow.',
+    };
+  }
+
+  return { allowed: true };
+}
+
+function recordVerificationSent_(email) {
+  var props = PropertiesService.getScriptProperties();
+  var now = new Date();
+  var dayKey = formatDateOnly_(now);
+  var hourKey = dayKey + '-' + String(now.getHours()).padStart(2, '0');
+
+  var state = {
+    dayKey: dayKey,
+    dayCount: 0,
+    hourKey: hourKey,
+    hourCount: 0,
+    perEmail: {},
+  };
+
+  var stateRaw = props.getProperty('RATE_STATE');
+  if (stateRaw) {
+    try {
+      var parsed = JSON.parse(stateRaw);
+      if (parsed && parsed.dayKey === dayKey) {
+        state.dayCount = Number(parsed.dayCount || 0);
+        state.perEmail = parsed.perEmail || {};
+      }
+      if (parsed && parsed.hourKey === hourKey) {
+        state.hourCount = Number(parsed.hourCount || 0);
+      }
+    } catch (ignore) {}
+  }
+
+  var canon = canonicalEmailForRateLimit_(email);
+  state.dayCount += 1;
+  state.hourCount += 1;
+  state.perEmail[canon] = Number(state.perEmail[canon] || 0) + 1;
+
+  props.setProperty('RATE_STATE', JSON.stringify(state));
+}
+
+function canonicalEmailForRateLimit_(email) {
+  var parts = String(email || '').split('@');
+  if (parts.length !== 2) return email;
+  var local = parts[0];
+  var domain = parts[1];
+  if (domain === 'gmail.com' || domain === 'googlemail.com') {
+    local = local.split('+')[0].replace(/\./g, '');
+    domain = 'gmail.com';
+  }
+  return local + '@' + domain;
+}
 
 function jsonResponse_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(
@@ -587,21 +932,52 @@ function htmlStatusPage_(heading, message) {
 
   return HtmlService.createHtmlOutput(html)
     .setTitle(heading)
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
 }
 
 function normalizeEmail_(val) {
-  return String(val || '').trim().toLowerCase();
+  return String(val || '')
+    .replace(/[\r\n\t]/g, '')
+    .trim()
+    .toLowerCase();
 }
 
 function isValidEmail_(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  if (!email || email.length > 254) return false;
+  return /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(email);
 }
 
-function sanitizeHttpUrl_(url) {
+function isValidUuid_(token) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    token,
+  );
+}
+
+function sanitizeAllowedSiteUrl_(url) {
   if (!url) return '';
-  if (/^https?:\/\//i.test(url)) return url;
+  for (var i = 0; i < ALLOWED_SITE_ORIGINS.length; i++) {
+    var origin = ALLOWED_SITE_ORIGINS[i];
+    if (url === origin || url.indexOf(origin + '/') === 0) {
+      return url;
+    }
+  }
   return '';
+}
+
+function sanitizeSingleLine_(val, maxLen) {
+  return String(val || '')
+    .replace(/[\u0000-\u001F\u007F]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function sanitizeSheetCell_(val) {
+  var s = String(val || '');
+  if (/^[=+\-@\t\r]/.test(s)) {
+    return "'" + s;
+  }
+  return s;
 }
 
 function parseDateOnly_(str) {

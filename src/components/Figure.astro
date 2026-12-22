@@ -24,6 +24,10 @@ const {
 
 const anchorId = index !== undefined ? `img-${index}` : undefined;
 const sizeClass = `editorial-figure--${size}`;
+const safeSourceUrl =
+  sourceUrl && /^https?:\/\//i.test(sourceUrl.trim())
+    ? sourceUrl.trim()
+    : undefined;
 ---
 
 <figure class={`editorial-figure ${sizeClass}`} id={anchorId}>
@@ -54,8 +58,8 @@ const sizeClass = `editorial-figure--${size}`;
         {caption}
         {sourceLabel && (
           <span class="editorial-figure__source">
-            {sourceUrl ? (
-              <a href={sourceUrl} target="_blank" rel="noopener noreferrer">
+            {safeSourceUrl ? (
+              <a href={safeSourceUrl} target="_blank" rel="noopener noreferrer">
                 Source: {sourceLabel}
               </a>
             ) : (

@@ -1,6 +1,12 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
+const httpUrlSchema = z
+  .string()
+  .refine((val) => /^https?:\/\//i.test(val.trim()), {
+    message: 'URL must start with http:// or https://',
+  });
+
 const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
   z.object({
     title: z.string(),
@@ -24,7 +30,7 @@ const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
         z.object({
           title: z.string(),
           year: z.string().optional(),
-          url: z.string().optional(),
+          url: httpUrlSchema.optional(),
           kind: z.string().optional(),
         }),
       )
@@ -34,7 +40,7 @@ const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
         z.object({
           title: z.string(),
           author: z.string().optional(),
-          url: z.string().optional(),
+          url: httpUrlSchema.optional(),
         }),
       )
       .default([]),

@@ -66,6 +66,7 @@ const showReminderTab = mode === 'both';
               name="email"
               type="email"
               required
+              maxlength="254"
               placeholder="reader@example.com"
               autocomplete="email"
             />
@@ -136,6 +137,7 @@ const showReminderTab = mode === 'both';
         name="email"
         type="email"
         required
+        maxlength="254"
         placeholder="reader@example.com"
         autocomplete="email"
       />
@@ -300,7 +302,10 @@ const showReminderTab = mode === 'both';
           try {
             result = JSON.parse(text);
           } catch {
-            result = { ok: res.ok, message: text || 'Verification email sent.' };
+            result = {
+              ok: false,
+              error: 'Unexpected response from the reminder service. Please try again later.',
+            };
           }
 
           if (res.ok && result.ok !== false) {
