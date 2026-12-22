@@ -3,7 +3,7 @@ export const SITE = {
   tagline: 'Commentaries, Marginalia & Historical Essays',
   description:
     'An independent editorial journal and research notebook publishing long-form essays, primary-source notes, and illustrated histories.',
-  url: 'https://editorial-archive.pages.dev',
+  url: 'https://scholia.paperphilo4.workers.dev',
   language: 'en-US',
   author: 'Editorial Desk',
   licenseNotice:
