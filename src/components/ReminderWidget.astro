@@ -19,12 +19,11 @@ const showReminderTab = mode === 'both';
 ---
 
 <aside
-  class="reminder-widget"
+  class={`reminder-widget${compact ? ' reminder-widget--compact' : ''}`}
   id={widgetId}
   data-endpoint={endpoint}
   data-entry-title={entryTitle}
   data-entry-url={entryUrl}
-  style={compact ? 'margin-top: 0; padding: 16px;' : undefined}
 >
   {
     showReminderTab ? (

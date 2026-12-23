@@ -7,13 +7,15 @@ interface Props {
   heading?: string;
 }
 
-const { items, heading = 'Related Essays & Notes' } = Astro.props;
+const { items, heading = 'Related Reading' } = Astro.props;
 ---
 
 {
   items.length > 0 && (
     <section class="related-section" aria-label={heading}>
-      <h2 class="related-section__heading">{heading}</h2>
+      <div class="double-ruled-label">
+        <span class="double-ruled-label__text">{heading}</span>
+      </div>
       <div class="card-grid-4">
         {items.map((item) => <EntryCard item={item} />)}
       </div>

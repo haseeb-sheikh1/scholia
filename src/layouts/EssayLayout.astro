@@ -72,16 +72,23 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
   <article class="essay-article" data-pagefind-body>
     <div class="editorial-grid">
       <header class="essay-header">
-        <a href={categoryHref} class="category-pill" data-pagefind-filter="type">
-          {categoryLabel}
-        </a>
+        <div class="double-ruled-label">
+          <a
+            href={categoryHref}
+            class="double-ruled-label__text"
+            data-pagefind-filter="type"
+          >
+            {categoryLabel}
+          </a>
+        </div>
         <h1 class="essay-header__title">{title}</h1>
         {subtitle && <p class="essay-header__subtitle">{subtitle}</p>}
         <p class="essay-header__byline">By {author}</p>
         <p class="essay-header__deck">{deck}</p>
         <div class="essay-header__meta">
+          <span>Published</span>
           <time datetime={publishedAt.toISOString()}>
-            Published {formatEditorialDate(publishedAt)}
+            {formatEditorialDate(publishedAt)}
           </time>
         </div>
       </header>
@@ -100,14 +107,17 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
           subjects.length > 0 && (
             <div class="meta-row">
               <span class="meta-row__label">Subjects</span>
-              <ul class="meta-chip-list">
-                {subjects.map((subject) => {
+              <ul class="meta-inline-list">
+                {subjects.map((subject, idx) => {
                   const slug = slugifyTerm(subject);
                   const count = subjectCounts.get(slug)?.count;
                   return (
                     <li>
-                      <a href={`/subjects/${slug}`} class="meta-chip">
-                        <span>{subject}</span>
+                      <a
+                        href={`/subjects/${slug}`}
+                        class={`meta-inline-link subject-link--${(idx % 4) + 1}`}
+                      >
+                        {subject}
                         {count !== undefined && (
                           <span class="meta-chip__count">({count})</span>
                         )}
@@ -124,14 +134,17 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
           tags.length > 0 && (
             <div class="meta-row">
               <span class="meta-row__label">Tags</span>
-              <ul class="meta-chip-list">
+              <ul class="meta-inline-list">
                 {tags.map((tag) => {
                   const slug = slugifyTerm(tag);
                   const count = tagCounts.get(slug)?.count;
                   return (
                     <li>
-                      <a href={`/tags/${slug}`} class="meta-chip">
-                        <span>{tag}</span>
+                      <a
+                        href={`/tags/${slug}`}
+                        class="meta-inline-link meta-inline-link--muted"
+                      >
+                        {tag}
                         {count !== undefined && (
                           <span class="meta-chip__count">({count})</span>
                         )}

@@ -10,28 +10,28 @@ const tags = Array.from(buildTaxonomyCounts(all, 'tags').values()).sort(
 
 <BaseLayout title="Tags" description="Browse essays, notes, and poems by tag.">
   <header class="archive-header">
-    <span class="category-pill">Topics</span>
-    <h1 class="archive-header__title">Tags</h1>
+    <div class="double-ruled-heading">
+      <h1 class="double-ruled-heading__text">Tags</h1>
+    </div>
     <p class="archive-header__desc">
       Recurring themes, ideas, and motifs across Scholia.
     </p>
   </header>
 
-  <section class="section-band">
+  <section class="subjects-band" aria-label="Tags list">
     {
       tags.length > 0 ? (
-        <ul class="meta-chip-list" style="justify-content: center;">
+        <ul class="subjects-band__list">
           {tags.map((tag) => (
             <li>
-              <a href={`/tags/${tag.slug}`} class="meta-chip">
-                <span>{tag.name}</span>
-                <span class="meta-chip__count">({tag.count})</span>
+              <a href={`/tags/${tag.slug}`} class="subject-cycle-link">
+                {tag.name} ({tag.count})
               </a>
             </li>
           ))}
         </ul>
       ) : (
-        <p style="text-align: center; color: var(--color-ink-muted); font-style: italic;">
+        <p style="color: var(--color-ink-muted); font-style: italic; margin: 0;">
           No tags added yet. Browse <a href="/subjects">Subjects</a> instead.
         </p>
       )

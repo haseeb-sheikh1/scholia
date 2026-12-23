@@ -1,10 +1,16 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EntryCard from '../../components/EntryCard.astro';
-import { getAllArchiveEntries } from '../../lib/entries';
+import ReminderWidget from '../../components/ReminderWidget.astro';
+import { buildTaxonomyCounts, getAllArchiveEntries } from '../../lib/entries';
 
 const all = await getAllArchiveEntries();
 const notes = all.filter((item) => item.kind === 'notes');
+const featuredNote = notes[0];
+const restNotes = notes.slice(1);
+const subjectCounts = Array.from(
+  buildTaxonomyCounts(all, 'subjects').values(),
+).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 ---
 
 <BaseLayout
@@ -12,24 +18,62 @@ const notes = all.filter((item) => item.kind === 'notes');
   description="Shorter notes, poems, and passing observations on Scholia."
 >
   <header class="archive-header">
-    <span class="category-pill">Collection</span>
-    <h1 class="archive-header__title">Notes &amp; Poems</h1>
+    <div class="double-ruled-heading">
+      <h1 class="double-ruled-heading__text">Notes &amp; Poems</h1>
+    </div>
     <p class="archive-header__desc">
       Shorter notes, poems, and passing observations.
     </p>
   </header>
 
-  <section class="section-band">
-    {
-      notes.length > 0 ? (
-        <div class="card-grid-3">
-          {notes.map((item) => <EntryCard item={item} />)}
+  {
+    featuredNote ? (
+      <div class="page-width">
+        <div class="archive-top-row">
+          <EntryCard item={featuredNote} />
+
+          <aside class="archive-intro-card">
+            <h2 class="archive-intro-card__title">Email Updates</h2>
+            <p class="archive-intro-card__desc">
+              Receive an email when new essays, poems, or notes are published on Scholia.
+            </p>
+            <ReminderWidget mode="subscribe" compact={true} />
+          </aside>
         </div>
-      ) : (
+      </div>
+    ) : (
+      <section class="section-band page-width">
         <p style="text-align: center; color: var(--color-ink-muted); font-style: italic;">
           No notes published yet.
         </p>
-      )
-    }
-  </section>
+      </section>
+    )
+  }
+
+  {
+    subjectCounts.length > 0 && (
+      <section class="subjects-band" aria-label="Browse by Subject">
+        <h2 class="subjects-band__heading">Browse by Subject</h2>
+        <ul class="subjects-band__list">
+          {subjectCounts.map((s) => (
+            <li>
+              <a href={`/subjects/${s.slug}`} class="subject-cycle-link">
+                {s.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    restNotes.length > 0 && (
+      <section class="section-band page-width">
+        <div class="card-grid-4">
+          {restNotes.map((item) => <EntryCard item={item} />)}
+        </div>
+      </section>
+    )
+  }
 </BaseLayout>

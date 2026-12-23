@@ -1,14 +1,15 @@
 ---
 import { Image } from 'astro:assets';
 import type { ArchiveEntry } from '../lib/entries';
-import { formatEditorialDate } from '../lib/entries';
+import { formatEditorialDate, slugifyTerm } from '../lib/entries';
 
 interface Props {
   item: ArchiveEntry;
 }
 
 const { item } = Astro.props;
-const { title, author, publishedAt, deck, coverImage, coverAlt } = item.entry.data;
+const { title, author, publishedAt, deck, coverImage, coverAlt, subjects } =
+  item.entry.data;
 ---
 
 <article class="entry-card">
@@ -23,12 +24,29 @@ const { title, author, publishedAt, deck, coverImage, coverAlt } = item.entry.da
       </a>
     )
   }
-  <span class="entry-card__kind">{item.label}</span>
+
   <h3 class="entry-card__title">
     <a href={item.url}>{title}</a>
   </h3>
-  <p class="entry-card__deck">{deck}</p>
-  <p class="entry-card__meta">
-    {author} · {formatEditorialDate(publishedAt)}
+  <p class="entry-card__byline">By {author}</p>
+  <p class="entry-card__deck">
+    {deck}
+    <a href={item.url} class="entry-card__more">more</a>
   </p>
+
+  <div class="entry-card__bottom">
+    <div class="entry-card__subjects">
+      {
+        subjects.slice(0, 2).map((subject, idx) => (
+          <a
+            href={`/subjects/${slugifyTerm(subject)}`}
+            class={`entry-card__subj subject-link--${(idx % 4) + 1}`}
+          >
+            {subject}
+          </a>
+        ))
+      }
+    </div>
+    <span class="entry-card__date">{formatEditorialDate(publishedAt)}</span>
+  </div>
 </article>

@@ -10,25 +10,31 @@ const subjects = Array.from(buildTaxonomyCounts(all, 'subjects').values()).sort(
 
 <BaseLayout title="Subjects" description="Browse essays, notes, and poems by subject.">
   <header class="archive-header">
-    <span class="category-pill">Browse</span>
-    <h1 class="archive-header__title">Subjects</h1>
+    <div class="double-ruled-heading">
+      <h1 class="double-ruled-heading__text">Subjects</h1>
+    </div>
     <p class="archive-header__desc">
       Essays, notes, and poems organized by subject.
     </p>
   </header>
 
-  <section class="section-band">
-    <ul class="meta-chip-list" style="justify-content: center;">
-      {
-        subjects.map((subject) => (
-          <li>
-            <a href={`/subjects/${subject.slug}`} class="meta-chip">
-              <span>{subject.name}</span>
-              <span class="meta-chip__count">({subject.count})</span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
+  <section class="subjects-band" aria-label="Subjects list">
+    {
+      subjects.length > 0 ? (
+        <ul class="subjects-band__list">
+          {subjects.map((subject) => (
+            <li>
+              <a href={`/subjects/${subject.slug}`} class="subject-cycle-link">
+                {subject.name} ({subject.count})
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p style="color: var(--color-ink-muted); font-style: italic;">
+          No subjects added yet.
+        </p>
+      )
+    }
   </section>
 </BaseLayout>

@@ -27,18 +27,22 @@ const { termName, items } = Astro.props;
 
 <BaseLayout
   title={`Subject: ${termName}`}
-  description={`Essays and study notes filed under ${termName}.`}
+  description={`Essays, notes, and poems filed under ${termName}.`}
 >
   <header class="archive-header">
-    <span class="category-pill">Subject</span>
-    <h1 class="archive-header__title">{termName}</h1>
+    <div class="double-ruled-label" style="margin-bottom: 10px;">
+      <a href="/subjects" class="double-ruled-label__text">Subject</a>
+    </div>
+    <div class="double-ruled-heading" style="margin-top: 0.6rem;">
+      <h1 class="double-ruled-heading__text">{termName}</h1>
+    </div>
     <p class="archive-header__desc">
-      {items.length} {items.length === 1 ? 'entry' : 'entries'} filed under {termName}.
+      {items.length} {items.length === 1 ? 'piece' : 'pieces'} filed under {termName}.
     </p>
   </header>
 
-  <section class="section-band">
-    <div class="card-grid-3">
+  <section class="section-band page-width">
+    <div class={items.length >= 4 ? 'card-grid-4' : items.length === 3 ? 'card-grid-3' : 'card-grid-2'}>
       {items.map((item) => <EntryCard item={item} />)}
     </div>
   </section>
