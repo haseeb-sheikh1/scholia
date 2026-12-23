@@ -14,6 +14,12 @@ const safeCoverPathSchema = z
     { message: 'Cover path must be relative or https://' },
   );
 
+const publicCoverPathSchema = z
+  .string()
+  .refine((val) => /^\/images\/.+/i.test(val.trim()), {
+    message: 'Public cover image path must start with /images/',
+  });
+
 const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
   z.object({
     title: z.string(),
@@ -22,7 +28,9 @@ const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
     authorBio: z.string().optional(),
     publishedAt: z.coerce.date(),
     deck: z.string(),
-    coverImage: z.union([image(), safeCoverPathSchema]).optional(),
+    coverImage: z
+      .union([publicCoverPathSchema, image(), safeCoverPathSchema])
+      .optional(),
     coverAlt: z.string().optional(),
     subjects: z.array(z.string()).default([]),
     tags: z.array(z.string()).default([]),
