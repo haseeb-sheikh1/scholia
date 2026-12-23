@@ -20,7 +20,7 @@ tags:
   - books
 indexLetter: B
 indexTerm: the birth of tragedy
-featured: true
+featured: false
 draft: false
 ---
 let's talk about a great read by friedrich nietzsche, *the birth of tragedy*. I don't think this book is his best, but it still offers a lot for a learner like me. the ideas he brings up here showed up in a lot of later writers too, one of them being oswald spengler, who wrote something very similar in *the decline of the west*.
