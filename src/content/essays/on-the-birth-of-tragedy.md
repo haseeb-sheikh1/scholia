@@ -23,11 +23,10 @@ indexTerm: the birth of tragedy
 featured: true
 draft: false
 ---
+![](<../../assets/images/Gemini_Generated_Image (5).jpeg> "portrait of Friedrich Nietzsche (ca. 1872)")
 let's talk about a great read by friedrich nietzsche, *the birth of tragedy*. I don't think this book is his best, but it still offers a lot for a learner like me. the ideas he brings up here showed up in a lot of later writers too, one of them being oswald spengler, who wrote something very similar in *the decline of the west*.
 
 before talking about the book, a quick note on nietzsche for anyone who hasn't read him. a lot of people called him the mad philosopher, though in his own words, *"those who were seen dancing were thought to be mad by those who could not hear the music."* I don't think I've ever read a thinker quite like him. he became a huge force behind postmodernism, and honestly, i think he's one of the most misunderstood philosophers ever, hitler twisted his work into something awful, and millions paid the price.
-
-![](<../../assets/images/Gemini_Generated_Image (5).jpeg> "portrait of Friedrich Nietzsche (ca. 1872)")
 
 nietzsche wrote *the birth of tragedy* in his twenties, and a lot of his views changed as he got older. in it, he looks at where greek tragedy came from. his idea is simple: every civilization sits on top of a basic structure, a myth, an art, that holds everything else up. culture, tradition, religion, even their sense of justice, all grow out of it. In greece, that center was tragedy. every year they held dramatic competitions where the great writers put on their plays. they kept everything in this strange balance: dionysus, the god of intoxication, in the chorus on one side, and apollo, the god of order and reason, in the actor on the other.
 
