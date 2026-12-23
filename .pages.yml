@@ -1,6 +1,6 @@
 media:
-  input: src/assets/images
-  output: ../../assets/images
+  input: public/images
+  output: /images
   categories: [image]
 
 content:
@@ -100,6 +100,7 @@ content:
       - name: body
         label: Essay Body (Markdown + [^1] Footnotes)
         type: rich-text
+        description: "For an image caption, switch to Source and use: ![optional alt text](/images/photo.jpg \"Caption text\")."
 
   - name: notes
     label: Notes & Poems
@@ -197,3 +198,4 @@ content:
       - name: body
         label: Note Body (Markdown + [^1] Footnotes)
         type: rich-text
+        description: "For an image caption, switch to Source and use: ![optional alt text](/images/photo.jpg \"Caption text\")."

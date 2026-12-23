@@ -12,7 +12,7 @@ Scholia is a static editorial publishing platform built with **Astro**, **Pagefi
 
 - **Editorial Typography & Responsive Grid:** Centered `658px` reading column with generous desktop margins (`282px` side tracks) and responsive single-column mobile layout (`<= 1024px` and `<= 720px`). Uses **Alegreya** serif for long-form prose and preserved verse line breaks alongside **Open Sans** for navigation and metadata.
 - **Collapsible Endnotes:** Standard Markdown footnotes (`[^1]`) compile via a custom `rehype` plugin into an expandable `<details class="essay-footnotes">` drawer with smooth anchor scrolling and return (`↩`) links.
-- **Breakout Plates & Figures:** Modular `<Figure />` component supporting standard, wide (`820px`), and full (`992px`) widths with captions, validated source links, and `#img-N` anchors.
+- **Breakout Plates & Figures:** Markdown images appear at the essay location as centered wide figures. Add a visible caption with the Markdown image title; alt text remains independent. Uploaded media is stored in `public/images/`; modular `<Figure />` components remain available for source links and custom widths.
 - **Collections & Discovery:** Dedicated **Essays** (`/essays`) and **Notes & Poems** (`/notes`) collections, **Subjects** and **Tags** archives with post counts, an **A–Z Index** (`/archive-index`), 4-column related reading grids, and `/rss.xml`.
 - **Static Full-Text Search:** Client-side search modal powered by **Pagefind**, indexed at build time into `dist/pagefind/` (`/` or `Ctrl/Cmd + K`).
 - **Browser Authoring:** Configured for **Pages CMS** (`.pages.yml`) with an SRI-pinned **Sveltia CMS** editor at `/admin/`.

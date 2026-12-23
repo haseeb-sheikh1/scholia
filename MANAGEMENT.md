@@ -26,7 +26,7 @@ You never need to touch code to publish. Everything happens in your browser via 
 3. On the left sidebar you will see:
    - **Essays** (`src/content/essays`) — long-form pieces
    - **Study Notes** (`src/content/notes`) — shorter notes, poems, marginalia, or quick reflections
-   - **Media** (`src/assets/images`) — uploaded illustrations and images
+   - **Media** (`public/images`) — uploaded illustrations and images
 
 ### Step 2: Create Your Post
 1. Click **Essays** (or **Study Notes**) → **Add an entry**.
@@ -49,7 +49,9 @@ You never need to touch code to publish. Everything happens in your browser via 
 ### Step 3: Write the Body (Formatting, Poems, Blockquotes, Images & Footnotes)
 - **Headings:** Start a line with `## Section Title` (gets a subtle gold dotted underline) or `### Subsection`.
 - **Quotes & Poems:** Start lines with `> ` for italic gold-bordered blockquotes. For poetry line breaks inside a stanza, add **two spaces** at the end of a line before pressing Enter (or wrap a stanza in standard Markdown lines).
-- **Images:** Drag and drop any `.jpg`, `.png`, `.webp`, or `.svg` image directly into the editor (keep images under ~1–2 MB and use WebP/JPG so your GitHub repo stays fast and lightweight).
+- **Images:** Use the editor's image button to upload or choose an image. To add a visible caption, switch to **Source** and use Markdown image-title syntax:
+  `![optional alt text](/images/photo.jpg "Caption text")`.
+  The text in quotes is the visible caption; the optional text in brackets is alt text and is not shown as a caption.
 - **Collapsible Footnotes:**
   - In your paragraph, type `[^1]` where you want the superscript number.
   - At the very bottom of the body, add:

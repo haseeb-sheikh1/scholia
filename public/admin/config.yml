@@ -7,8 +7,8 @@ backend:
   # For solo editing with zero OAuth server, sign in with a GitHub Fine-Grained PAT
   # scoped to Contents (Read & Write) for this repository.
 
-media_folder: "src/assets/images"
-public_folder: "../../assets/images"
+media_folder: "public/images"
+public_folder: "/images"
 
 collections:
   - name: "essays"
@@ -33,7 +33,10 @@ collections:
       - { label: "Index Term", name: "indexTerm", widget: "string", required: false }
       - { label: "Featured", name: "featured", widget: "boolean", default: false }
       - { label: "Draft", name: "draft", widget: "boolean", default: false }
-      - { label: "Body", name: "body", widget: "markdown" }
+      - label: "Body"
+        name: "body"
+        widget: "markdown"
+        hint: "Place the cursor where an image belongs, then use the image button in the toolbar to upload or insert it."
 
   - name: "notes"
     label: "Notes & Poems"
@@ -57,4 +60,7 @@ collections:
       - { label: "Index Term", name: "indexTerm", widget: "string", required: false }
       - { label: "Featured", name: "featured", widget: "boolean", default: false }
       - { label: "Draft", name: "draft", widget: "boolean", default: false }
-      - { label: "Body", name: "body", widget: "markdown" }
+      - label: "Body"
+        name: "body"
+        widget: "markdown"
+        hint: "Place the cursor where an image belongs, then use the image button in the toolbar to upload or insert it."

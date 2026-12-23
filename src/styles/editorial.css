@@ -508,20 +508,21 @@ a.double-ruled-label__text:hover {
    ========================================================================== */
 
 .subjects-band {
-  background-color: var(--color-mist);
-  padding: 1.35rem 1rem 1.85rem;
-  margin: 2.8rem 0;
+  background-color: var(--color-surface);
+  border-top: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-rule);
+  padding: clamp(1.7rem, 3vw, 2.5rem) 1rem;
+  margin: clamp(2rem, 4vw, 3rem) 0;
   text-align: center;
 }
 
 .subjects-band__heading {
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
-  font-weight: 300;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-ink-muted);
-  margin: 0 0 1rem;
+  font-family: var(--font-serif);
+  font-size: clamp(1.4rem, 2.4vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-ink);
+  margin: 0 0 1.25rem;
 }
 
 .subjects-band__list {
@@ -529,24 +530,37 @@ a.double-ruled-label__text:hover {
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 10px 26px;
+  gap: 0.65rem 0.75rem;
   list-style: none;
   margin: 0 auto;
   padding: 0;
-  max-width: 1080px;
+  max-width: 960px;
 }
 
 .subject-cycle-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-bg);
   font-family: var(--font-sans);
-  font-size: 1.02rem;
+  font-size: 0.94rem;
   font-weight: 600;
   text-decoration: none;
-  border-bottom: 1px dotted transparent;
-  transition: border-color 0.15s ease, opacity 0.15s ease;
+  line-height: 1.3;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.15s ease;
 }
 
 .subject-cycle-link:hover {
-  border-bottom-color: currentColor;
+  border-color: currentColor;
+  background-color: var(--color-mist);
+  transform: translateY(-1px);
 }
 
 .subjects-band__list li:nth-of-type(4n + 1) .subject-cycle-link,
@@ -567,6 +581,36 @@ a.double-ruled-label__text:hover {
 .subjects-band__list li:nth-of-type(4n + 4) .subject-cycle-link,
 .subject-link--4 {
   color: var(--subj-4);
+}
+
+@media (max-width: 600px) {
+  .subjects-band {
+    padding: 1.5rem 1rem 1.7rem;
+    margin: 2rem 0;
+  }
+
+  .subjects-band__heading {
+    margin-bottom: 1rem;
+  }
+
+  .subjects-band__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+    max-width: 440px;
+  }
+
+  .subjects-band__list li,
+  .subject-cycle-link {
+    width: 100%;
+  }
+
+  .subject-cycle-link {
+    min-height: 44px;
+    padding: 0.45rem 0.35rem;
+    font-size: 0.88rem;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* ==========================================================================
