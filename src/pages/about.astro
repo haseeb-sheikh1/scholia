@@ -5,7 +5,7 @@ import { SITE } from '../site.config';
 
 <BaseLayout
   title="About"
-  description={`About ${SITE.title} — ${SITE.description}`}
+  description={`About ${SITE.title} — essays, poetry, and reading notes by Haseeb Sheikh.`}
 >
   <article class="essay-article">
     <div class="editorial-grid">
@@ -14,21 +14,36 @@ import { SITE } from '../site.config';
           <span class="double-ruled-label__text">About</span>
         </div>
         <h1 class="essay-header__title">About {SITE.title}</h1>
-        <p class="essay-header__deck">{SITE.description}</p>
+        <p class="essay-header__deck">
+          A quiet place for essays, poems, rough reading notes, and things noticed along the way.
+        </p>
       </header>
 
       <div class="essay-prose">
         <p>
-          <em>{SITE.title}</em> is a personal notebook where I keep the things I write—essays, poems, passing thoughts, and observations from daily life.
+          I started <em>{SITE.title}</em> because most places online feel too loud to think in. Everything moves quickly, competes for attention, and tries to turn every thought into a performance. I wanted one quiet room of my own to slow down—to put down what I am reading, what I am questioning, and what stays with me at the end of the day.
         </p>
 
         <p>
-          In older manuscripts, <em>scholia</em> were the notes written in the margins of a page. That is all this site is meant to be: a quiet margin to think on paper, share a point of view, and leave things worth coming back to.
+          I do not write as a specialist or an authority. I write as a learner, and as someone trying to pay honest attention to things: <em>a man who observes, a man who writes, a man who paints, a man who dreams, but a man nonetheless.</em>
         </p>
 
-        <h2>Follow Along</h2>
+        <h2>What Lives Here</h2>
         <p>
-          If something here stays with you, you can use the reminder box beneath any post to email yourself a note later, or subscribe below to hear when something new goes up.
+          Most of what you will find here falls into two kinds of writing. The first are essays and reading notes—conversations with books, philosophers, and thinkers I keep returning to. I do not write them to give neat summaries or final answers. Half the time I disagree with the authors I read, yet spending time with their ideas still leaves something worth thinking through.
+        </p>
+
+        <p>
+          The second are poems and shorter notes—lines written by a window at night, observations about the world we live in, and small moments that felt too real to let pass without writing them down.
+        </p>
+
+        <h2>Staying in Touch</h2>
+        <p>
+          There are no feeds or algorithms here. If something on this site stays with you, you can use the reminder box under any post to send it back to yourself later, or leave your email below to hear when something new is published.
+        </p>
+
+        <p>
+          — <strong>{SITE.author}</strong>
         </p>
       </div>
     </div>
