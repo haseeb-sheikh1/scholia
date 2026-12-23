@@ -8,9 +8,18 @@
 >
   <div class="search-overlay__inner">
     <div class="search-overlay__header">
-      <h2 class="search-overlay__title" id="search-overlay-title">Search the Archive</h2>
-      <button type="button" class="search-overlay__close" id="search-close-btn">
-        Close (Esc)
+      <h2 class="search-overlay__title" id="search-overlay-title">Search Scholia</h2>
+      <button
+        type="button"
+        class="icon-btn search-overlay__close"
+        id="search-close-btn"
+        aria-label="Close search"
+        title="Close (Esc)"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
       </button>
     </div>
     <div id="pagefind-search-root"></div>
@@ -30,7 +39,6 @@
   async function initPagefind() {
     if (pagefindInitialized || !searchRoot) return;
     try {
-      // Load Pagefind CSS and JS dynamically from built assets
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = '/pagefind/pagefind-ui.css';
@@ -48,9 +56,13 @@
       if (typeof PagefindUI === 'function') {
         new PagefindUI({
           element: '#pagefind-search-root',
-          showSubResults: true,
+          showSubResults: false,
           showImages: false,
-          excerptLength: 24,
+          excerptLength: 22,
+          translations: {
+            placeholder: 'Search essays, notes & poems…',
+            clear_search: 'Clear',
+          },
         });
         pagefindInitialized = true;
       } else if (fallbackMsg) {

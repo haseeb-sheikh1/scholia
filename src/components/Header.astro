@@ -13,7 +13,7 @@ const currentPath = Astro.url.pathname;
         id="mobile-menu-toggle"
         aria-expanded="false"
         aria-controls="mobile-drawer"
-        aria-label="Toggle navigation menu"
+        aria-label="Open navigation menu"
       >
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <line x1="3" y1="6" x2="21" y2="6" />
@@ -98,29 +98,72 @@ const currentPath = Astro.url.pathname;
       </div>
     </div>
   </div>
+</header>
 
-  <div class="mobile-drawer" id="mobile-drawer" hidden>
+<div class="mobile-drawer-backdrop" id="mobile-drawer-backdrop" hidden></div>
+
+<aside
+  class="mobile-drawer"
+  id="mobile-drawer"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Navigation menu"
+  hidden
+>
+  <div class="mobile-drawer__head">
+    <a href="/" class="mobile-drawer__brand">{SITE.title}</a>
+    <button
+      type="button"
+      class="icon-btn"
+      id="mobile-drawer-close"
+      aria-label="Close navigation menu"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+  </div>
+
+  <p class="mobile-drawer__tagline">{SITE.tagline}</p>
+
+  <nav aria-label="Mobile navigation">
     <ul class="mobile-drawer__list">
       {
-        SITE.navLinks.map((link) => (
-          <li>
-            <a href={link.href} class="mobile-drawer__link">
-              {link.label}
-            </a>
-          </li>
-        ))
+        SITE.navLinks.map((link) => {
+          const isActive =
+            currentPath === link.href ||
+            (link.href !== '/' && currentPath.startsWith(link.href));
+          return (
+            <li>
+              <a
+                href={link.href}
+                class="mobile-drawer__link"
+                aria-current={isActive ? 'page' : undefined}
+              >
+                {link.label}
+              </a>
+            </li>
+          );
+        })
       }
-      <li>
-        <a href="#subscribe" class="mobile-drawer__link">Subscribe</a>
-      </li>
     </ul>
+  </nav>
+
+  <div class="mobile-drawer__footer">
+    <a href="#subscribe" class="pill-btn mobile-drawer__cta" id="mobile-drawer-subscribe">
+      Subscribe to Updates
+    </a>
   </div>
-</header>
+</aside>
 
 <script>
   const header = document.getElementById('site-header');
   const mobileBtn = document.getElementById('mobile-menu-toggle');
   const mobileDrawer = document.getElementById('mobile-drawer');
+  const mobileBackdrop = document.getElementById('mobile-drawer-backdrop');
+  const mobileClose = document.getElementById('mobile-drawer-close');
+  const mobileSubLink = document.getElementById('mobile-drawer-subscribe');
 
   const onScroll = () => {
     if (!header) return;
@@ -133,11 +176,48 @@ const currentPath = Astro.url.pathname;
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  if (mobileBtn && mobileDrawer) {
-    mobileBtn.addEventListener('click', () => {
-      const isOpen = mobileDrawer.classList.toggle('is-open');
-      mobileDrawer.hidden = !isOpen;
-      mobileBtn.setAttribute('aria-expanded', String(isOpen));
+  function openDrawer() {
+    if (!mobileDrawer || !mobileBackdrop || !mobileBtn) return;
+    mobileDrawer.hidden = false;
+    mobileBackdrop.hidden = false;
+    requestAnimationFrame(() => {
+      mobileDrawer.classList.add('is-open');
+      mobileBackdrop.classList.add('is-open');
     });
+    mobileBtn.setAttribute('aria-expanded', 'true');
+    document.body.style.overflow = 'hidden';
+    mobileClose?.focus();
   }
+
+  function closeDrawer() {
+    if (!mobileDrawer || !mobileBackdrop || !mobileBtn) return;
+    mobileDrawer.classList.remove('is-open');
+    mobileBackdrop.classList.remove('is-open');
+    mobileBtn.setAttribute('aria-expanded', 'false');
+    document.body.style.overflow = '';
+    setTimeout(() => {
+      if (!mobileDrawer.classList.contains('is-open')) {
+        mobileDrawer.hidden = true;
+        mobileBackdrop.hidden = true;
+      }
+    }, 220);
+  }
+
+  mobileBtn?.addEventListener('click', () => {
+    if (mobileDrawer?.classList.contains('is-open')) {
+      closeDrawer();
+    } else {
+      openDrawer();
+    }
+  });
+
+  mobileClose?.addEventListener('click', closeDrawer);
+  mobileBackdrop?.addEventListener('click', closeDrawer);
+  mobileSubLink?.addEventListener('click', closeDrawer);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && mobileDrawer?.classList.contains('is-open')) {
+      closeDrawer();
+    }
+  });
 </script>
