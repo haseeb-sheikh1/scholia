@@ -14,7 +14,7 @@ tags:
   - poetry
 indexLetter: w
 indexTerm: a wise man in disguise
-featured: false
+featured: true
 draft: false
 ---
 &gt; I swear upon all that I hold in my heart,
