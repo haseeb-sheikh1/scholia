@@ -93,23 +93,23 @@ function doPost(e) {
   if (!lock.tryLock(10000)) {
     return jsonResponse_({
       ok: false,
-      error: 'Service is busy. Please wait a few seconds and try again.',
+      error: 'We are processing another request. Please try again in a moment.',
     });
   }
 
   try {
     if (!e || !e.postData || !e.postData.contents) {
-      return jsonResponse_({ ok: false, error: 'Empty request body.' });
+      return jsonResponse_({ ok: false, error: 'Your request was empty. Please try again.' });
     }
 
     var rawBody = String(e.postData.contents);
     if (rawBody.length > MAX_PAYLOAD_BYTES) {
-      return jsonResponse_({ ok: false, error: 'Request payload is too large.' });
+      return jsonResponse_({ ok: false, error: 'Your request could not be processed. Please try again.' });
     }
 
     var payload = JSON.parse(rawBody);
     if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-      return jsonResponse_({ ok: false, error: 'Invalid request payload.' });
+      return jsonResponse_({ ok: false, error: 'Your request could not be processed. Please try again.' });
     }
 
     // Honeypot check: silently pretend success to deter dumb bots
@@ -133,18 +133,18 @@ function doPost(e) {
     }
 
     if (action !== 'remind' && action !== 'subscribe') {
-      return jsonResponse_({ ok: false, error: 'Unsupported action.' });
+      return jsonResponse_({ ok: false, error: 'We could not identify that request. Please try again.' });
     }
 
     var email = normalizeEmail_(payload.email);
     if (!isValidEmail_(email)) {
-      return jsonResponse_({ ok: false, error: 'Please provide a valid email address.' });
+      return jsonResponse_({ ok: false, error: 'Please enter a valid email address.' });
     }
 
     if (MailApp.getRemainingDailyQuota() <= MIN_QUOTA_RESERVE) {
       return jsonResponse_({
         ok: false,
-        error: 'Daily email limit reached. Please try again tomorrow.',
+        error: 'Email requests are temporarily unavailable. Please try again tomorrow.',
       });
     }
 
@@ -165,7 +165,7 @@ function doPost(e) {
   } catch (err) {
     return jsonResponse_({
       ok: false,
-      error: 'Unable to process your request right now. Please try again later.',
+      error: 'We could not complete your request just now. Please try again later.',
     });
   } finally {
     lock.releaseLock();
@@ -176,7 +176,7 @@ function handleReminderPost_(email, payload) {
   var remindAtStr = String(payload.remindAt || '').trim();
   var remindDate = parseDateOnly_(remindAtStr);
   if (!remindDate) {
-    return jsonResponse_({ ok: false, error: 'Invalid reminder date format.' });
+    return jsonResponse_({ ok: false, error: 'Please choose a valid reminder date.' });
   }
 
   var todayStart = startOfToday_();
@@ -184,12 +184,12 @@ function handleReminderPost_(email, payload) {
   maxFuture.setDate(maxFuture.getDate() + MAX_REMIND_DAYS_AHEAD);
 
   if (remindDate.getTime() < todayStart.getTime()) {
-    return jsonResponse_({ ok: false, error: 'Reminder date must be today or in the future.' });
+    return jsonResponse_({ ok: false, error: 'Please choose today or a future date for your reminder.' });
   }
   if (remindDate.getTime() > maxFuture.getTime()) {
     return jsonResponse_({
       ok: false,
-      error: 'Reminder date must be within the next 12 months.',
+      error: 'Please choose a reminder date within the next 12 months.',
     });
   }
 
@@ -199,7 +199,7 @@ function handleReminderPost_(email, payload) {
   if (!essayUrl) {
     return jsonResponse_({
       ok: false,
-      error: 'Invalid article URL origin.',
+      error: 'We could not verify this page. Please refresh it and try again.',
     });
   }
 
@@ -247,9 +247,9 @@ function handleReminderPost_(email, payload) {
     return jsonResponse_({
       ok: true,
       message:
-        'If eligible, a confirmation email has been sent to ' +
+        'If a confirmation is needed, check your inbox for a message from Scholia at ' +
         email +
-        '. Please check your inbox (and spam folder) to confirm.',
+        '. It may take a few minutes to arrive; please also check your spam folder.',
     });
   }
 
@@ -257,9 +257,9 @@ function handleReminderPost_(email, payload) {
     return jsonResponse_({
       ok: false,
       error:
-        'You already have ' +
+        'You have reached the limit of ' +
         MAX_ACTIVE_REMINDERS_PER_EMAIL +
-        ' active reminders. Please verify or cancel an existing reminder first.',
+        ' active reading reminders. Please confirm or cancel one before creating another.',
     });
   }
 
@@ -289,48 +289,41 @@ function handleReminderPost_(email, payload) {
   var verifyUrl = buildConfirmUrl_('verify', token);
   var cancelUrl = buildConfirmUrl_('cancel', token);
 
-  var subject = PUBLICATION_NAME + ': confirm your reading reminder';
+  var subject = PUBLICATION_NAME + ': please confirm your reading reminder';
   var plainBody =
-    'Hello,\n\n' +
-    'You asked to receive a reading reminder on ' +
+    'Reading reminder confirmation\n\n' +
+    'You asked us to remind you on ' +
     dateStr +
-    ' for:\n' +
+    ' to revisit:\n' +
     essayTitle +
     '\n\n' +
-    (note ? 'Your note: ' + note + '\n\n' : '') +
-    'Confirm and schedule this reminder:\n' +
+    (note ? 'Your note to yourself:\n' + note + '\n\n' : '') +
+    'Confirm your reminder:\n' +
     verifyUrl +
     '\n\n' +
-    'Cancel or ignore:\n' +
+    'If you did not request this, you can safely ignore this email or cancel the request:\n' +
     cancelUrl +
     '\n\n' +
-    'If you did not request this reminder, you can safely ignore this email.\n' +
-    '— ' +
-    PUBLICATION_NAME;
+    'Scholia - Notes, Essays & Poetry';
 
-  var htmlBody =
-    '<div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #1f1f1f; line-height: 1.6;">' +
-    '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #737373;">' +
-    escapeHtml_(PUBLICATION_NAME) +
-    '</p>' +
-    '<p>You asked to be reminded on <strong>' +
-    escapeHtml_(dateStr) +
-    '</strong> to revisit <strong>' +
-    escapeHtml_(essayTitle) +
-    '</strong>.</p>' +
-    (note
-      ? '<blockquote style="border-left: 2px dotted #b8860b; padding-left: 12px; color: #555; font-style: italic;">' +
-        escapeHtml_(note) +
-        '</blockquote>'
-      : '') +
-    '<p><a href="' +
-    escapeHtml_(verifyUrl) +
-    '">Confirm and schedule this reminder</a></p>' +
-    '<p style="font-family: sans-serif; font-size: 12px; color: #737373;">' +
-    'Did not request this? <a href="' +
-    escapeHtml_(cancelUrl) +
-    '">Cancel this reminder</a> or ignore this message.' +
-    '</p></div>';
+  var htmlBody = emailLayoutHtml_(
+    'Reading reminder',
+    '<h1 style="margin:0 0 14px;font-family:Georgia,serif;font-size:26px;font-weight:600;line-height:1.25;color:#1d2731;">Confirm your reminder</h1>' +
+      '<p style="margin:0 0 16px;">We received a request to remind you on <strong>' +
+      escapeHtml_(dateStr) +
+      '</strong> to revisit <strong>' +
+      escapeHtml_(essayTitle) +
+      '</strong>.</p>' +
+      (note
+        ? '<div style="margin:20px 0;padding:14px 16px;background:#f8fafa;border-left:3px solid #b8860b;"><p style="margin:0 0 6px;font-family:Arial,sans-serif;font-size:11px;font-weight:bold;letter-spacing:0.08em;text-transform:uppercase;color:#4a5562;">Your note</p><p style="margin:0;font-style:italic;">' +
+          escapeHtml_(note) +
+          '</p></div>'
+        : '') +
+      emailButtonHtml_(verifyUrl, 'Confirm reminder') +
+      '<p style="margin:20px 0 0;font-family:Arial,sans-serif;font-size:13px;color:#4a5562;">If you did not request this reminder, you can ignore this email or <a href="' +
+      escapeHtml_(cancelUrl) +
+      '" style="color:#0b3c5d;">cancel the request</a>.</p>',
+  );
 
   MailApp.sendEmail({
     to: email,
@@ -343,9 +336,9 @@ function handleReminderPost_(email, payload) {
   return jsonResponse_({
     ok: true,
     message:
-      'If eligible, a confirmation email has been sent to ' +
+      'If a confirmation is needed, check your inbox for a message from Scholia at ' +
       email +
-      '. Please check your inbox (and spam folder) to confirm.',
+      '. It may take a few minutes to arrive; please also check your spam folder.',
   });
 }
 
@@ -357,9 +350,9 @@ function handleSubscribePost_(email) {
   var now = new Date();
   var dayAgoMs = now.getTime() - 24 * 60 * 60 * 1000;
   var genericSubMessage =
-    'If this address is not already confirmed, a confirmation link has been sent to ' +
+    'If a confirmation is needed, check your inbox for a message from Scholia at ' +
     email +
-    '. Please check your inbox (and spam folder).';
+    '. It may take a few minutes to arrive; please also check your spam folder.';
 
   for (var i = 1; i < rows.length; i++) {
     var rowCanon = canonicalEmailForRateLimit_(
@@ -402,36 +395,31 @@ function handleSubscribePost_(email) {
   var verifyUrl = buildConfirmUrl_('verify_sub', token);
   var unsubUrl = buildConfirmUrl_('unsubscribe', token);
 
-  var subject = PUBLICATION_NAME + ': confirm your subscription';
+  var subject = PUBLICATION_NAME + ': please confirm your email updates';
   var plainBody =
-    'Hello,\n\n' +
-    'Please confirm you would like to receive an email when new essays, poems, or notes are published on ' +
+    'Confirm your email updates\n\n' +
+    'Thank you for your interest in ' +
     PUBLICATION_NAME +
-    '.\n\n' +
-    'Confirm subscription:\n' +
+    '. Confirm your email address below to receive occasional updates when new essays, notes, or poems are published.\n\n' +
+    'Confirm email updates:\n' +
     verifyUrl +
     '\n\n' +
-    'Ignore or unsubscribe:\n' +
+    'If you did not request these updates, you can safely ignore this message or cancel the request:\n' +
     unsubUrl +
     '\n\n— ' +
     PUBLICATION_NAME;
 
-  var htmlBody =
-    '<div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #1f1f1f; line-height: 1.6;">' +
-    '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #737373;">' +
-    escapeHtml_(PUBLICATION_NAME) +
-    '</p>' +
-    '<p>Please confirm you would like to hear when new essays, poems, and notes are posted on ' +
-    escapeHtml_(PUBLICATION_NAME) +
-    '.</p>' +
-    '<p><a href="' +
-    escapeHtml_(verifyUrl) +
-    '">Confirm subscription</a></p>' +
-    '<p style="font-family: sans-serif; font-size: 12px; color: #737373;">' +
-    'Did not sign up? <a href="' +
-    escapeHtml_(unsubUrl) +
-    '">Cancel</a> or ignore this message.' +
-    '</p></div>';
+  var htmlBody = emailLayoutHtml_(
+    'Email updates',
+    '<h1 style="margin:0 0 14px;font-family:Georgia,serif;font-size:26px;font-weight:600;line-height:1.25;color:#1d2731;">Confirm your email address</h1>' +
+      '<p style="margin:0 0 16px;">Thank you for your interest in ' +
+      escapeHtml_(PUBLICATION_NAME) +
+      '. Confirm your address to receive occasional updates when new essays, notes, and poems are published.</p>' +
+      emailButtonHtml_(verifyUrl, 'Confirm email updates') +
+      '<p style="margin:20px 0 0;font-family:Arial,sans-serif;font-size:13px;color:#4a5562;">If you did not request these updates, you can ignore this email or <a href="' +
+      escapeHtml_(unsubUrl) +
+      '" style="color:#0b3c5d;">cancel the request</a>. You will not be subscribed unless you confirm.</p>',
+  );
 
   MailApp.sendEmail({
     to: email,
@@ -456,8 +444,8 @@ function doGet(e) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) {
     return htmlStatusPage_(
-      'Temporarily Busy',
-      'Please wait a few seconds and refresh this link.',
+      'One moment, please',
+      'We are processing another request. Please try this link again shortly.',
     );
   }
 
@@ -552,7 +540,7 @@ function executeConfirmationAction_(action, token) {
           return {
             ok: false,
             heading: 'Link Expired',
-            message: 'This confirmation link is no longer active.',
+            message: 'This confirmation link is no longer active. Please submit a new request on Scholia.',
           };
         }
         var createdMs = Date.parse(String(remRows[i][7] || ''));
@@ -562,7 +550,7 @@ function executeConfirmationAction_(action, token) {
             ok: false,
             heading: 'Link Expired',
             message:
-              'This confirmation link has expired. Please submit a new reminder on ' +
+              'This reminder link has expired. Please create a new reminder on ' +
               PUBLICATION_NAME +
               '.',
           };
@@ -576,7 +564,7 @@ function executeConfirmationAction_(action, token) {
           message:
             'Your reminder for "' +
             title +
-            '" is confirmed for ' +
+            '" is scheduled for ' +
             String(remRows[i][5]) +
             '.',
         };
@@ -588,13 +576,13 @@ function executeConfirmationAction_(action, token) {
           return {
             ok: true,
             heading: 'Reminder Cancelled',
-            message: 'Your reminder for "' + title + '" has been cancelled.',
+            message: 'The reading reminder for "' + title + '" has been cancelled.',
           };
         }
         return {
           ok: true,
           heading: 'Already Updated',
-          message: 'This reminder is already ' + currentStatus.toLowerCase() + '.',
+          message: 'This reminder has already been updated. No further action is needed.',
         };
       }
 
@@ -603,7 +591,7 @@ function executeConfirmationAction_(action, token) {
           return {
             ok: false,
             heading: 'Cannot Snooze',
-            message: 'Only confirmed reminders can be snoozed.',
+            message: 'You can snooze a reminder after it has been confirmed.',
           };
         }
         var sentMs = Date.parse(String(remRows[i][9] || ''));
@@ -616,7 +604,7 @@ function executeConfirmationAction_(action, token) {
             ok: false,
             heading: 'Snooze Window Expired',
             message:
-              'This reminder was sent over 30 days ago. Please schedule a fresh reminder on ' +
+              'This reminder was sent more than 30 days ago. Please create a new one on ' +
               PUBLICATION_NAME +
               '.',
           };
@@ -629,14 +617,14 @@ function executeConfirmationAction_(action, token) {
         return {
           ok: true,
           heading: 'Reminder Snoozed 7 Days',
-          message: 'We will remind you about "' + title + '" on ' + snoozeStr + '.',
+          message: 'Your reminder for "' + title + '" is now scheduled for ' + snoozeStr + '.',
         };
       }
     }
     return {
       ok: false,
       heading: 'Link Not Found',
-      message: 'This reminder link could not be found or has expired.',
+      message: 'We could not find this reminder. Its link may have expired or already been used.',
     };
   }
 
@@ -654,14 +642,14 @@ function executeConfirmationAction_(action, token) {
           return {
             ok: true,
             heading: 'Already Subscribed',
-            message: 'Your email is already confirmed for ' + PUBLICATION_NAME + '.',
+            message: 'Your email is already subscribed to ' + PUBLICATION_NAME + ' updates.',
           };
         }
         if (subStatus !== 'PENDING_VERIFY') {
           return {
             ok: false,
             heading: 'Link Expired',
-            message: 'This confirmation link is no longer active.',
+            message: 'This confirmation link is no longer active. Please submit a new request on Scholia.',
           };
         }
         var subCreatedMs = Date.parse(String(subRows[j][3] || ''));
@@ -671,7 +659,7 @@ function executeConfirmationAction_(action, token) {
             ok: false,
             heading: 'Link Expired',
             message:
-              'This confirmation link has expired. Please subscribe again on ' +
+              'This subscription link has expired. Please subscribe again on ' +
               PUBLICATION_NAME +
               '.',
           };
@@ -683,7 +671,7 @@ function executeConfirmationAction_(action, token) {
           ok: true,
           heading: 'Subscription Confirmed',
           message:
-            'Thank you! You are now subscribed to new posts from ' +
+            'Thank you. You are now subscribed to occasional updates from ' +
             PUBLICATION_NAME +
             '.',
         };
@@ -695,21 +683,21 @@ function executeConfirmationAction_(action, token) {
         return {
           ok: true,
           heading: 'Unsubscribed',
-          message: 'You have been removed from ' + PUBLICATION_NAME + ' email alerts.',
+          message: 'You have been unsubscribed from ' + PUBLICATION_NAME + ' updates.',
         };
       }
     }
     return {
       ok: false,
       heading: 'Link Not Found',
-      message: 'This subscription link could not be found.',
+      message: 'We could not find this subscription request. Its link may have expired or already been used.',
     };
   }
 
   return {
     ok: false,
     heading: 'Unknown Action',
-    message: 'Unsupported request action.',
+    message: 'We could not identify that request. Please try again.',
   };
 }
 
@@ -785,50 +773,39 @@ function processDueReminders() {
       var snoozeUrl = buildConfirmUrl_('snooze', token);
       var cancelUrl = buildConfirmUrl_('cancel', token);
 
-      var subject = PUBLICATION_NAME + ' reminder: ' + essayTitle;
+      var subject = PUBLICATION_NAME + ' reading reminder: ' + essayTitle;
       var plainBody =
-        'Here is your scheduled reading reminder from ' +
-        PUBLICATION_NAME +
-        ':\n\n' +
+        'Your reading reminder\n\n' +
+        'You asked us to revisit this piece:\n' +
         essayTitle +
-        (essayUrl ? '\nRead online: ' + essayUrl : '') +
-        (note ? '\n\nYour reading note:\n"' + note + '"' : '') +
-        '\n\nSnooze 7 days: ' +
+        (essayUrl ? '\n\nRead the piece: ' + essayUrl : '') +
+        (note ? '\n\nYour note to yourself:\n' + note : '') +
+        '\n\nSnooze this reminder for 7 days: ' +
         snoozeUrl +
-        '\nCancel future reminders for this item: ' +
+        '\nCancel this reminder: ' +
         cancelUrl +
         '\n\n— ' +
         PUBLICATION_NAME;
 
-      var htmlBody =
-        '<div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #1f1f1f; line-height: 1.65;">' +
-        '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #737373;">' +
-        escapeHtml_(PUBLICATION_NAME) +
-        ' — Reading Reminder</p>' +
-        '<h2 style="margin: 8px 0 12px;">' +
-        escapeHtml_(essayTitle) +
-        '</h2>' +
-        (note
-          ? '<p style="font-family: sans-serif; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: #737373; margin-bottom: 4px;">Your Personal Note</p>' +
-            '<blockquote style="border-left: 2px dotted #b8860b; padding-left: 12px; color: #333; font-style: italic; margin: 0 0 18px;">' +
-            escapeHtml_(note) +
-            '</blockquote>'
-          : '') +
-        (essayUrl
-          ? '<p style="margin: 20px 0;"><a href="' +
-            escapeHtml_(essayUrl) +
-            '">Open "' +
-            escapeHtml_(essayTitle) +
-            '"</a></p>'
-          : '') +
-        '<hr style="border: 0; border-top: 1px dotted #b8860b; margin: 22px 0;" />' +
-        '<p style="font-family: sans-serif; font-size: 12px; color: #737373;">' +
-        '<a href="' +
-        escapeHtml_(snoozeUrl) +
-        '">Snooze 7 days</a> · <a href="' +
-        escapeHtml_(cancelUrl) +
-        '">Cancel</a>' +
-        '</p></div>';
+      var htmlBody = emailLayoutHtml_(
+        'Reading reminder',
+        '<h1 style="margin:0 0 14px;font-family:Georgia,serif;font-size:26px;font-weight:600;line-height:1.25;color:#1d2731;">A moment to return to your reading</h1>' +
+          '<p style="margin:0 0 18px;">You asked us to remind you about this piece:</p>' +
+          '<p style="margin:0 0 16px;font-size:20px;font-weight:bold;">' +
+          escapeHtml_(essayTitle) +
+          '</p>' +
+          (note
+            ? '<div style="margin:20px 0;padding:14px 16px;background:#f8fafa;border-left:3px solid #b8860b;"><p style="margin:0 0 6px;font-family:Arial,sans-serif;font-size:11px;font-weight:bold;letter-spacing:0.08em;text-transform:uppercase;color:#4a5562;">Your note</p><p style="margin:0;font-style:italic;">' +
+              escapeHtml_(note) +
+              '</p></div>'
+            : '') +
+          (essayUrl ? emailButtonHtml_(essayUrl, 'Read the piece') : '') +
+          '<p style="margin:20px 0 0;font-family:Arial,sans-serif;font-size:13px;color:#4a5562;"><a href="' +
+          escapeHtml_(snoozeUrl) +
+          '" style="color:#0b3c5d;">Snooze for 7 days</a><span style="padding:0 8px;color:#c9d1d1;">|</span><a href="' +
+          escapeHtml_(cancelUrl) +
+          '" style="color:#0b3c5d;">Cancel reminder</a></p>',
+      );
 
       MailApp.sendEmail({
         to: email,
@@ -881,38 +858,35 @@ function sendNewEssayBroadcast(title, url, summary) {
 
       var unsubUrl = buildConfirmUrl_('unsubscribe', token);
 
-      var subject = PUBLICATION_NAME + ': ' + cleanTitle;
+      var subject = PUBLICATION_NAME + ': new writing - ' + cleanTitle;
       var plainBody =
-        'New writing on ' +
+        'New writing from ' +
         PUBLICATION_NAME +
         ':\n\n' +
         cleanTitle +
         '\n' +
-        (cleanSummary ? cleanSummary + '\n\n' : '\n') +
-        (safeUrl ? 'Read online: ' + safeUrl + '\n\n' : '') +
-        'Unsubscribe: ' +
+        (cleanSummary ? '\n' + cleanSummary + '\n\n' : '\n') +
+        (safeUrl ? 'Read the piece: ' + safeUrl + '\n\n' : '') +
+        'Manage email preferences / unsubscribe: ' +
         unsubUrl;
 
-      var htmlBody =
-        '<div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; color: #1f1f1f; line-height: 1.65;">' +
-        '<p style="font-family: sans-serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #737373;">' +
-        escapeHtml_(PUBLICATION_NAME) +
-        '</p>' +
-        '<h2 style="margin: 8px 0 12px;">' +
-        escapeHtml_(cleanTitle) +
-        '</h2>' +
-        (cleanSummary ? '<p style="color: #444;">' + escapeHtml_(cleanSummary) + '</p>' : '') +
-        (safeUrl
-          ? '<p style="margin: 20px 0;"><a href="' +
-            escapeHtml_(safeUrl) +
-            '">Read on ' +
-            escapeHtml_(PUBLICATION_NAME) +
-            '</a></p>'
-          : '') +
-        '<hr style="border: 0; border-top: 1px dotted #b8860b; margin: 22px 0;" />' +
-        '<p style="font-family: sans-serif; font-size: 12px; color: #737373;"><a href="' +
-        escapeHtml_(unsubUrl) +
-        '">Unsubscribe</a></p></div>';
+      var htmlBody = emailLayoutHtml_(
+        'New writing',
+        '<h1 style="margin:0 0 14px;font-family:Georgia,serif;font-size:26px;font-weight:600;line-height:1.25;color:#1d2731;">' +
+          escapeHtml_(cleanTitle) +
+          '</h1>' +
+          (cleanSummary
+            ? '<p style="margin:0 0 18px;color:#4a5562;">' +
+              escapeHtml_(cleanSummary) +
+              '</p>'
+            : '') +
+          (safeUrl ? emailButtonHtml_(safeUrl, 'Read the piece') : '') +
+          '<p style="margin:20px 0 0;font-family:Arial,sans-serif;font-size:13px;color:#68737f;">You are receiving these occasional updates because you subscribed to ' +
+          escapeHtml_(PUBLICATION_NAME) +
+          '. <a href="' +
+          escapeHtml_(unsubUrl) +
+          '" style="color:#0b3c5d;">Unsubscribe</a>.</p>',
+      );
 
       MailApp.sendEmail({
         to: email,
@@ -965,7 +939,7 @@ function checkGlobalAndEmailRateLimit_(email) {
   if (state.hourCount >= MAX_GLOBAL_VERIFY_PER_HOUR || state.dayCount >= MAX_GLOBAL_VERIFY_PER_DAY) {
     return {
       allowed: false,
-      reason: 'Too many requests right now. Please try again later.',
+      reason: 'You have made several requests recently. Please wait a little while and try again.',
     };
   }
 
@@ -974,7 +948,7 @@ function checkGlobalAndEmailRateLimit_(email) {
   if (emailCount >= MAX_VERIFY_PER_EMAIL_PER_DAY) {
     return {
       allowed: false,
-      reason: 'Daily confirmation limit reached for this email address. Please try again tomorrow.',
+      reason: 'We have reached the daily limit for confirmation emails. Please try again tomorrow.',
     };
   }
 
@@ -1049,6 +1023,37 @@ function jsonResponse_(obj) {
   );
 }
 
+function emailLayoutHtml_(eyebrow, contentHtml) {
+  return (
+    '<div style="margin:0;padding:28px 12px;background:#f2f5f5;">' +
+    '<div style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e0e5e5;border-top:4px solid #b8860b;">' +
+    '<div style="padding:22px 26px 18px;border-bottom:1px solid #e0e5e5;">' +
+    '<p style="margin:0;color:#1d2731;font-family:Georgia,serif;font-size:18px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;">' +
+    escapeHtml_(PUBLICATION_NAME) +
+    '</p>' +
+    '<p style="margin:7px 0 0;color:#68737f;font-family:Arial,sans-serif;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;">' +
+    escapeHtml_(eyebrow) +
+    '</p></div>' +
+    '<div style="padding:26px;font-family:Georgia,serif;font-size:16px;line-height:1.65;color:#1d2731;">' +
+    contentHtml +
+    '</div>' +
+    '<div style="padding:14px 26px;border-top:1px solid #e0e5e5;color:#68737f;font-family:Arial,sans-serif;font-size:12px;line-height:1.5;">' +
+    escapeHtml_(PUBLICATION_NAME) +
+    ' - Notes, Essays &amp; Poetry</div></div></div>'
+  );
+}
+
+function emailButtonHtml_(url, label) {
+  return (
+    '<p style="margin:24px 0;">' +
+    '<a href="' +
+    escapeHtml_(url) +
+    '" style="display:inline-block;padding:12px 20px;background:#0b3c5d;color:#ffffff;text-decoration:none;font-family:Arial,sans-serif;font-size:14px;font-weight:bold;border-radius:3px;">' +
+    escapeHtml_(label) +
+    '</a></p>'
+  );
+}
+
 function htmlStatusPage_(heading, message) {
   var html =
     '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
@@ -1057,19 +1062,19 @@ function htmlStatusPage_(heading, message) {
     ' — ' +
     escapeHtml_(PUBLICATION_NAME) +
     '</title></head>' +
-    '<body style="font-family: Georgia, serif; background: #ffffff; color: #1f1f1f; max-width: 600px; margin: 64px auto; padding: 24px; line-height: 1.65;">' +
-    '<p style="font-family: sans-serif; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #b8860b;">' +
+    '<body style="margin:0;padding:24px;background:#f2f5f5;color:#1d2731;font-family:Georgia,serif;line-height:1.65;">' +
+    '<main style="max-width:560px;margin:40px auto;padding:30px;background:#ffffff;border:1px solid #e0e5e5;border-top:4px solid #b8860b;">' +
+    '<p style="margin:0 0 24px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;letter-spacing:0.16em;text-transform:uppercase;color:#1d2731;">' +
     escapeHtml_(PUBLICATION_NAME) +
     '</p>' +
-    '<h1 style="margin: 8px 0 14px; font-size: 28px;">' +
+    '<h1 style="margin:0 0 14px;font-size:28px;line-height:1.2;">' +
     escapeHtml_(heading) +
     '</h1>' +
-    '<p style="font-size: 18px; color: #444;">' +
+    '<p style="margin:0;font-size:17px;color:#4a5562;">' +
     escapeHtml_(message) +
     '</p>' +
-    '<hr style="border: 0; border-top: 1px dotted #b8860b; margin: 28px 0;" />' +
-    '<p style="font-family: sans-serif; font-size: 13px; color: #737373;">You may close this tab now.</p>' +
-    '</body></html>';
+    '<p style="margin:28px 0 0;padding-top:16px;border-top:1px solid #e0e5e5;font-family:Arial,sans-serif;font-size:12px;color:#68737f;">You can close this page now.</p>' +
+    '</main></body></html>';
 
   return HtmlService.createHtmlOutput(html)
     .setTitle(heading)
@@ -1084,25 +1089,25 @@ function htmlConfirmActionPage_(heading, message, confirmUrl, buttonLabel) {
     ' — ' +
     escapeHtml_(PUBLICATION_NAME) +
     '</title></head>' +
-    '<body style="font-family: Georgia, serif; background: #ffffff; color: #1f1f1f; max-width: 600px; margin: 64px auto; padding: 24px; line-height: 1.65;">' +
-    '<p style="font-family: sans-serif; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #b8860b;">' +
+    '<body style="margin:0;padding:24px;background:#f2f5f5;color:#1d2731;font-family:Georgia,serif;line-height:1.65;">' +
+    '<main style="max-width:560px;margin:40px auto;padding:30px;background:#ffffff;border:1px solid #e0e5e5;border-top:4px solid #b8860b;">' +
+    '<p style="margin:0 0 24px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;letter-spacing:0.16em;text-transform:uppercase;color:#1d2731;">' +
     escapeHtml_(PUBLICATION_NAME) +
     '</p>' +
-    '<h1 style="margin: 8px 0 14px; font-size: 28px;">' +
+    '<h1 style="margin:0 0 14px;font-size:28px;line-height:1.2;">' +
     escapeHtml_(heading) +
     '</h1>' +
-    '<p style="font-size: 18px; color: #444;">' +
+    '<p style="margin:0;font-size:17px;color:#4a5562;">' +
     escapeHtml_(message) +
     '</p>' +
-    '<p style="margin: 26px 0;">' +
+    '<p style="margin:26px 0;">' +
     '<a href="' +
     escapeHtml_(confirmUrl) +
-    '" target="_top" style="display: inline-block; background: #1a2b49; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-family: sans-serif; font-size: 13px; font-weight: bold;">' +
+    '" target="_top" style="display:inline-block;padding:12px 20px;background:#0b3c5d;color:#ffffff;border-radius:3px;text-decoration:none;font-family:Arial,sans-serif;font-size:14px;font-weight:bold;">' +
     escapeHtml_(buttonLabel) +
     '</a></p>' +
-    '<hr style="border: 0; border-top: 1px dotted #b8860b; margin: 28px 0;" />' +
-    '<p style="font-family: sans-serif; font-size: 13px; color: #737373;">If you did not click this link yourself, simply close this tab.</p>' +
-    '</body></html>';
+    '<p style="margin:0;padding-top:16px;border-top:1px solid #e0e5e5;font-family:Arial,sans-serif;font-size:12px;color:#68737f;">If you did not request this, you can close this page without taking action.</p>' +
+    '</main></body></html>';
 
   return HtmlService.createHtmlOutput(html)
     .setTitle(heading)

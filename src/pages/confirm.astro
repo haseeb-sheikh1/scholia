@@ -29,7 +29,7 @@ const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
           style="margin-top: 0;"
         >
           <p class="reminder-widget__desc" id="confirm-detail">
-            Verifying link details…
+            Preparing your confirmation…
           </p>
 
           <div class="reminder-form__actions" id="confirm-actions">
@@ -59,14 +59,14 @@ const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
   > = {
     verify: {
       heading: 'Confirm Reading Reminder',
-      desc: 'Confirm that you would like to schedule this reading reminder.',
-      detail: 'Click below to schedule your reminder.',
+      desc: 'Confirm that you would like to receive this reading reminder.',
+      detail: 'Review your request, then confirm to schedule the reminder.',
       button: 'Confirm & Schedule Reminder',
     },
     cancel: {
       heading: 'Cancel Reading Reminder',
       desc: 'Cancel this scheduled reading reminder.',
-      detail: 'Click below to cancel this reminder permanently.',
+      detail: 'Confirm below to cancel this reminder.',
       button: 'Cancel Reminder',
     },
     snooze: {
@@ -77,14 +77,14 @@ const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
     },
     verify_sub: {
       heading: 'Confirm Subscription',
-      desc: 'Confirm that you would like email updates when new writing is published.',
-      detail: 'Click below to complete your subscription.',
+      desc: 'Confirm your email address to receive occasional updates when new writing is published.',
+      detail: 'Confirm below to complete your subscription.',
       button: 'Confirm Subscription',
     },
     unsubscribe: {
       heading: 'Unsubscribe From Updates',
-      desc: 'Remove your email address from future post notifications.',
-      detail: 'Click below to unsubscribe immediately.',
+      desc: 'Stop receiving email updates when new writing is published.',
+      detail: 'Confirm below to update your email preferences.',
       button: 'Unsubscribe',
     },
   };
@@ -115,9 +115,9 @@ const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
   }
 
   if (!copy || !uuidValid) {
-    if (headingEl) headingEl.textContent = 'Invalid or Incomplete Link';
-    if (descEl) descEl.textContent = 'This confirmation link appears to be invalid or incomplete.';
-    if (detailEl) detailEl.textContent = 'Please check the link in your email or submit a new request on Scholia.';
+    if (headingEl) headingEl.textContent = 'Confirmation link unavailable';
+    if (descEl) descEl.textContent = 'This link is incomplete or no longer valid.';
+    if (detailEl) detailEl.textContent = 'Please check the email link or submit a new request on Scholia.';
     if (confirmBtn) confirmBtn.hidden = true;
   } else {
     if (headingEl) headingEl.textContent = copy.heading;
@@ -127,12 +127,12 @@ const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
 
     confirmBtn?.addEventListener('click', async () => {
       if (!endpoint) {
-        setStatus('error', 'Email confirmation service is not configured.');
+        setStatus('error', 'Confirmation is temporarily unavailable. Please try again later.');
         return;
       }
 
       confirmBtn.disabled = true;
-      setStatus('info', 'Processing your confirmation…');
+      setStatus('info', 'Confirming your request…');
 
       try {
         const res = await fetch(endpoint, {
@@ -161,7 +161,7 @@ const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
         } catch {
           result = {
             ok: false,
-            error: 'Unexpected response from the confirmation service.',
+            error: 'We could not process your confirmation just now. Please try again shortly.',
           };
         }
 
@@ -169,20 +169,20 @@ const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
           if (headingEl && result.heading) headingEl.textContent = result.heading;
           setStatus(
             'success',
-            result.message || 'Done. Your request has been completed.',
+            result.message || 'Your request has been confirmed.',
           );
           confirmBtn.hidden = true;
         } else {
           setStatus(
             'error',
-            result.error || 'Could not complete confirmation. The link may have expired.',
+            result.error || 'We could not complete your request. The link may have expired.',
           );
           confirmBtn.disabled = false;
         }
       } catch {
         setStatus(
           'error',
-          'Network error reaching the confirmation service. Please try again.',
+          'We could not reach the confirmation service. Please check your connection and try again.',
         );
         confirmBtn.disabled = false;
       }

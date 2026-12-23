@@ -102,9 +102,11 @@ Whenever you publish a new piece and want to notify verified subscribers:
 3. Save (`Ctrl + S`), select **`sendLatestIssue`** in the toolbar dropdown, and click **Run**.
 4. **Daily Limit:** Free Gmail allows **100 recipients/day**; the script pauses automatically if remaining daily quota drops to `5`.
 
-### Important Rule If You Edit `Code.gs`
-If you ever change anything inside Google Apps Script, you must publish a new version for the live web endpoint (`/exec`) to update:
+### Publishing Email or Apps Script Changes
+The checked-in `backend/google-apps-script/Code.gs` does not sync automatically with the live Google Apps Script project. Copy the updated file into the Apps Script editor opened from your `Scholia Reminders` sheet, save it, then publish a new version:
 - **Deploy → Manage deployments → Edit (pencil icon) → Version: `New version` → Deploy**.
+
+Website status-message changes also need to be pushed to GitHub so Cloudflare can rebuild the site.
 
 ---
 

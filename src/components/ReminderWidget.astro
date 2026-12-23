@@ -241,13 +241,13 @@ const showReminderTab = mode === 'both';
         const honeypot = String(data.get('website_url') || '').trim();
 
         if (honeypot) {
-          showStatus(formType, 'success', 'Request received.');
+          showStatus(formType, 'success', 'Thank you. Your request has been received.');
           form.reset();
           return;
         }
 
         if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          showStatus(formType, 'error', 'Please enter a valid email address.');
+          showStatus(formType, 'error', 'Please enter a valid email address to continue.');
           return;
         }
 
@@ -255,7 +255,7 @@ const showReminderTab = mode === 'both';
           showStatus(
             formType,
             'info',
-            'Reminder backend not yet configured. Deploy backend/google-apps-script/Code.gs as a Google Apps Script Web App and set PUBLIC_REMINDER_ENDPOINT to enable email verification.',
+            'Email service is temporarily unavailable. Please try again later.',
           );
           return;
         }
@@ -271,7 +271,7 @@ const showReminderTab = mode === 'both';
           const customDate = String(data.get('customDate') || '');
           const remindDate = computePresetDate(preset, customDate);
           if (!remindDate) {
-            showStatus(formType, 'error', 'Please choose a future reminder date.');
+            showStatus(formType, 'error', 'Please choose a future date for your reminder.');
             return;
           }
           payload.remindAt = remindDate;
@@ -282,7 +282,7 @@ const showReminderTab = mode === 'both';
 
         const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]');
         if (submitBtn) submitBtn.disabled = true;
-        showStatus(formType, 'info', 'Sending verification request…');
+        showStatus(formType, 'info', 'Sending your request…');
 
         try {
           // CRITICAL CORS FIX for Google Apps Script Web Apps:
@@ -304,7 +304,7 @@ const showReminderTab = mode === 'both';
           } catch {
             result = {
               ok: false,
-              error: 'Unexpected response from the reminder service. Please try again later.',
+              error: 'We could not process your request just now. Please try again shortly.',
             };
           }
 
@@ -313,7 +313,7 @@ const showReminderTab = mode === 'both';
               formType,
               'success',
               result.message ||
-                'Check your inbox and click the verification link to confirm.',
+                'Please check your inbox for a confirmation email to complete your request.',
             );
             form.reset();
             if (customWrap) customWrap.hidden = true;
@@ -321,14 +321,14 @@ const showReminderTab = mode === 'both';
             showStatus(
               formType,
               'error',
-              result.error || 'Could not process request. Please try again later.',
+              result.error || 'We could not complete your request. Please try again shortly.',
             );
           }
         } catch {
           showStatus(
             formType,
             'error',
-            'Network error reaching the reminder service. Please verify your connection or Apps Script deployment.',
+            'We could not reach the email service. Please check your connection and try again.',
           );
         } finally {
           if (submitBtn) submitBtn.disabled = false;

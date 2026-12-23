@@ -1568,9 +1568,11 @@ a[data-footnote-backref] {
 }
 
 .reminder-status {
+  border-radius: 2px;
+  font-family: var(--font-sans);
   font-size: 0.84rem;
   line-height: 1.45;
-  padding: 10px 12px;
+  padding: 11px 13px;
   margin-top: 4px;
 }
 
