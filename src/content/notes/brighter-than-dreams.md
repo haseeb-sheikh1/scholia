@@ -8,11 +8,11 @@ publishedAt: 2026-12-22
 deck: >-
   standing at the window at night, watching the dark move, until one small light
   touches my hand and takes the weight of the giants off my chest.
-coverImage: ../../assets/images/Gemini_Generated_Image (2).jpeg
+coverImage: /images/John_Atkinson_Grimshaw_-_Spirit_of_the_Night.jpg
 subjects:
   - poetry
-  - night
-  - reflection
+tags:
+  - poetry
 indexLetter: B
 indexTerm: Brighter than dreams
 featured: true
