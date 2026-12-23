@@ -5,7 +5,7 @@ author: Haseeb Sheikh
 authorBio: >-
   a man who observes, a man who writes, a man who paints, a man who dreams, but
   a man nonetheless.
-publishedAt: 2026-11-16
+publishedAt: 2026-10-16
 deck: I saw the pale moon breaking apart, and still saw the light behind it.
 coverImage: /images/Caspar_David_Friedrich_-_Zwei_Männer_in_Betrachtung_des_Mondes.jpg
 subjects:
