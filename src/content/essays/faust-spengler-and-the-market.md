@@ -7,7 +7,7 @@ author: Haseeb Sheikh
 authorBio: >-
   a man who observes, a man who writes, a man who paints, a man who dreams, but
   a man nonetheless.
-publishedAt: 2026-12-04
+publishedAt: 2025-03-06
 deck: >-
   notes on goethe's faust, spengler's faustian cycle, and how modern commerce
   turns attention, and people, into inventory.
