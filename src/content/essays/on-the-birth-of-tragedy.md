@@ -5,7 +5,7 @@ author: Haseeb Sheikh
 authorBio: >-
   a man who observes, a man who writes, a man who paints, a man who dreams, but
   a man nonetheless.
-publishedAt: 2026-12-23
+publishedAt: 2026-05-19
 deck: >-
   I don't think this is Nietzsche's best book, and I don't agree with half of
   what he says, but it still gave me a lot to think about.
