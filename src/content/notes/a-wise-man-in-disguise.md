@@ -17,50 +17,42 @@ indexTerm: a wise man in disguise
 featured: true
 draft: false
 ---
-&gt; I swear upon all that I hold in my heart,
+I swear upon all that I hold in my heart,
 
-&gt; I saw the pale moon being broken apart,
+I saw the pale moon being broken apart,
 
-&gt; I watched with my eyes as she started to cry,
+I watched with my eyes as she started to cry,
 
-&gt; a sadness I'd never yet seen in the sky.
+a sadness I'd never yet seen in the sky.
 
-&gt;
+was it a sadness that I had not known,
 
-&gt; Was it a sadness that I had not known,
+a heavy despair that the heavens had shown?
 
-&gt; a heavy despair that the heavens had shown?
+But be it the tears or the shadows of night,
 
-&gt; But be it the tears or the shadows of night,
+behind all the weeping, I still saw the light.
 
-&gt; behind all the weeping, I still saw the light.
+and just in that moment, I knew it so clear,
 
-&gt;
+a man must not lose what is brightly held near,
 
-&gt; And just in that moment, I knew it so clear,
+and even if winds take the whole world away,
 
-&gt; a man must not lose what is brightly held near,
+the light deep inside him must manage to stay.
 
-&gt; and even if winds take the whole world away,
+If you happen to see that soft, stubborn glow,
 
-&gt; the light deep inside him must manage to stay.
+while the moon sheds her tears on the world down below,
 
-&gt;
+remember the seasons that constantly sweep,
 
-&gt; If you happen to see that soft, stubborn glow,
+a time meant to smile and a time meant to weep.
 
-&gt; while the moon sheds her tears on the world down below,
+but should the deep darkness consume all the earth,
 
-&gt; remember the seasons that constantly sweep,
+and swallow the beauty, the joy, and the mirth?
 
-&gt; a time meant to smile and a time meant to weep.
+no, hold to those embers, however so small,
 
-&gt;
-
-&gt; But should the deep darkness consume all the earth,
-
-&gt; and swallow the beauty, the joy, and the mirth?
-
-&gt; No, hold to those embers, however so small,
-
-&gt; for that little light is the sum of it all.
+for that little light is the sum of it all.
