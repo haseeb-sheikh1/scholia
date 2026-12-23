@@ -8,7 +8,7 @@ publishedAt: 2026-12-22
 deck: >-
   standing at the window at night, watching the dark move, until one small light
   touches my hand and takes the weight of the giants off my chest.
-coverImage: ../../assets/images/Gemini_Generated_Image (1).jpeg
+coverImage: ../../assets/images/Gemini_Generated_Image (2).jpeg
 subjects:
   - poetry
   - night
