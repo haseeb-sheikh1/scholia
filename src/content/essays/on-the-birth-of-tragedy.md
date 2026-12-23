@@ -27,24 +27,20 @@ let's talk about a great read by friedrich nietzsche, *the birth of tragedy*. I 
 
 before talking about the book, a quick note on nietzsche for anyone who hasn't read him. a lot of people called him the mad philosopher, though in his own words, *"those who were seen dancing were thought to be mad by those who could not hear the music."* I don't think I've ever read a thinker quite like him. he became a huge force behind postmodernism, and honestly, i think he's one of the most misunderstood philosophers ever, hitler twisted his work into something awful, and millions paid the price.
 
-![](<../../assets/images/Gemini_Generated_Image (5).jpeg>)
-
-### Friedrich Nietzsche in his younger years,  long before, *The Birth of Tragedy* (1872) was buried under later myths.
+![](<../../assets/images/Gemini_Generated_Image (5).jpeg> "portrait of Friedrich Nietzsche (ca. 1872)")
 
 nietzsche wrote *the birth of tragedy* in his twenties, and a lot of his views changed as he got older. in it, he looks at where greek tragedy came from. his idea is simple: every civilization sits on top of a basic structure, a myth, an art, that holds everything else up. culture, tradition, religion, even their sense of justice, all grow out of it. In greece, that center was tragedy. every year they held dramatic competitions where the great writers put on their plays. they kept everything in this strange balance: dionysus, the god of intoxication, in the chorus on one side, and apollo, the god of order and reason, in the actor on the other.
 
-![](<../../assets/images/Gemini_Generated_Image (6).jpeg>)
+![](../../assets/images/Gemini_Generated_Image_8cf6a1ae47b8c131.jpeg "apollo and dionysus in the theatre of antiquity")
 
 greek society was built on homer. nietzsche argues that a society starts to fall apart the moment people start picking apart that foundation. for him, that began when thinkers like socrates, plato, and aristotle came along, especially socrates, who pushed dionysus aside and put all his weight on reason.
 
-![](<../../assets/images/Gemini_Generated_Image (7).jpeg>)
-
 basically, nietzsche believed our instincts, passions, and desires are a huge part of who we are, and logic keeps trying to hold them down. iqbal had a pretty similar idea when he put *ishq* (passionate love) against *aqal* (intellect). for iqbal, pure reason alone isn't enough for a meaningful or spiritual life, you need that passion to actually know yourself and feel close to the divine.
-
-![](<../../assets/images/Gemini_Generated_Image (8).jpeg>)
 
 nietzsche saw that loss of balance as the real reason greek society fell, and it's an idea that stuck around in philosophy, right down to spengler. Even if we don't agree with a writer, I still think it's worth reading them, maybe just for the art of it. I don't agree with a lot of nietzsche's views, but I can't deny he was a great thinker.
 
 I'll leave this here for now. I'll be back if god wills.
+
+![](<../../assets/images/Gemini_Generated_Image_8cf6a1ae47b8c131 (1).jpeg> "first edition title page (1872)")
 
 just some rough notes after reading it, the birth of tragedy, came out in 1872, long before nietzsche became the writer most people picture today.
