@@ -17,42 +17,27 @@ indexTerm: a wise man in disguise
 featured: true
 draft: false
 ---
-I swear upon all that I hold in my heart,
-
-I saw the pale moon being broken apart,
-
-I watched with my eyes as she started to cry,
-
-a sadness I'd never yet seen in the sky.
-
-was it a sadness that I had not known,
-
-a heavy despair that the heavens had shown?
-
-But be it the tears or the shadows of night,
-
-behind all the weeping, I still saw the light.
-
-and just in that moment, I knew it so clear,
-
-a man must not lose what is brightly held near,
-
-and even if winds take the whole world away,
-
-the light deep inside him must manage to stay.
-
-If you happen to see that soft, stubborn glow,
-
-while the moon sheds her tears on the world down below,
-
-remember the seasons that constantly sweep,
-
-a time meant to smile and a time meant to weep.
-
-but should the deep darkness consume all the earth,
-
-and swallow the beauty, the joy, and the mirth?
-
-no, hold to those embers, however so small,
-
-for that little light is the sum of it all.
+> I swear upon all that I hold in my heart,
+> I saw the pale moon being broken apart,
+> I watched with my eyes as she started to cry,
+> a sadness I'd never yet seen in the sky.
+> 
+> Was it a sadness that I had not known,
+> a heavy despair that the heavens had shown?
+> But be it the tears or the shadows of night,
+> behind all the weeping, I still saw the light.
+> 
+> And just in that moment, I knew it so clear,
+> a man must not lose what is brightly held near,
+> and even if winds take the whole world away,
+> the light deep inside him must manage to stay.
+> 
+> If you happen to see that soft, stubborn glow,
+> while the moon sheds her tears on the world down below,
+> remember the seasons that constantly sweep,
+> a time meant to smile and a time meant to weep.
+> 
+> But should the deep darkness consume all the earth,
+> and swallow the beauty, the joy, and the mirth?
+> No, hold to those embers, however so small,
+> for that little light is the sum of it all.
