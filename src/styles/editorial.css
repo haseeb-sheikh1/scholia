@@ -586,39 +586,38 @@ a.double-ruled-label__text:hover {
   }
 
   .subjects-band__heading {
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.7rem;
+    text-align: left;
+    font-family: var(--font-serif);
+    font-size: 1.3rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   .subjects-band__list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0;
+    column-gap: 1.25rem;
     max-width: 440px;
   }
 
   .subjects-band__list li {
     width: 100%;
-    justify-content: center;
+    justify-content: flex-start;
     border-bottom: 1px solid var(--color-rule);
-  }
-
-  .subjects-band__list li:nth-last-child(-n + 2) {
-    border-bottom: 0;
   }
 
   .subjects-band__list li:not(:last-child)::after {
     content: none;
   }
 
-  .subjects-band__list li:nth-child(odd) {
-    border-right: 1px solid var(--color-rule);
-  }
-
   .subject-cycle-link {
-    min-height: 42px;
+    min-height: 46px;
     width: 100%;
-    padding: 0.35rem;
-    font-size: 1rem;
+    justify-content: flex-start;
+    padding: 0.45rem 0;
+    font-size: 1.12rem;
     overflow-wrap: anywhere;
   }
 }
