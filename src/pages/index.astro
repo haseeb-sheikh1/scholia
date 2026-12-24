@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EntryCard from '../components/EntryCard.astro';
+import '../styles/home-subjects.css';
 import { SITE } from '../site.config';
 import {
   buildTaxonomyCounts,
@@ -86,19 +87,17 @@ function gridClassFor(count: number) {
 
   {
     subjectCounts.length > 0 && (
-      <section class="home-subject-index" aria-label="Browse by Subject">
-        <div class="home-subject-index__inner">
-          <h2>Browse by subject</h2>
-          <ul class="home-subject-index__list">
-            {subjectCounts.map((s) => (
-              <li>
-                <a href={`/subjects/${s.slug}`}>
-                  {s.name}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+      <section class="home-subjects-band" aria-label="Browse by Subject">
+        <h2 class="home-subjects-band__heading">Browse by Subject</h2>
+        <ul class="home-subjects-band__list">
+          {subjectCounts.map((subject) => (
+            <li>
+              <a href={`/subjects/${subject.slug}`} class="home-subject-cycle-link">
+                {subject.name}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
     )
   }
