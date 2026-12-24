@@ -86,17 +86,29 @@ function gridClassFor(count: number) {
 
   {
     subjectCounts.length > 0 && (
-      <section class="subjects-band" aria-label="Browse by Subject">
-        <h2 class="subjects-band__heading">Browse by Subject</h2>
-        <ul class="subjects-band__list">
-          {subjectCounts.map((s) => (
-            <li>
-              <a href={`/subjects/${s.slug}`} class="subject-cycle-link">
-                {s.name}
-              </a>
-            </li>
-          ))}
-        </ul>
+      <section class="home-subject-index" aria-label="Browse by Subject">
+        <div class="home-subject-index__inner">
+          <header class="home-subject-index__intro">
+            <p class="home-subject-index__eyebrow">Explore the archive</p>
+            <h2>Browse by subject</h2>
+            <p>Essays, notes, and poems gathered by theme.</p>
+          </header>
+          <ul class="home-subject-index__list">
+            {subjectCounts.map((s, index) => (
+              <li>
+                <a href={`/subjects/${s.slug}`}>
+                  <span class="home-subject-index__number" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span class="home-subject-index__name">{s.name}</span>
+                  <span class="home-subject-index__count">
+                    {s.count} {s.count === 1 ? 'piece' : 'pieces'}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     )
   }
