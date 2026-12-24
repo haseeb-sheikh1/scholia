@@ -4,7 +4,7 @@ subtitle: a short note on love, living, and the wings that death often gives us.
 author: a writer of flowers.
 publishedAt: 2026-12-24
 deck: those who live cannot love!
-coverImage: /images/Edvard_Munch_-_Death_in_the_Sickroom.jpg
+coverImage: /images/1280px-Egon_Schiele_-_Der_Tod_und_das_Mädchen.jpg
 subjects:
   - love
   - "philosophy "
