@@ -16,6 +16,8 @@ indexTerm: the burden of love.
 featured: false
 draft: false
 ---
+![](/images/Edvard_Munch_-_Death_in_the_Sickroom.jpg "egon schiele, death and the maiden (1915). love and death sharing the same room.")
+
 to love,<br>
 one must forget to live.<br>
 those living cannot carry<br>
