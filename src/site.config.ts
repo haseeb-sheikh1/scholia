@@ -2,7 +2,7 @@ export const SITE = {
   title: 'Scholia',
   tagline: 'Notes, Essays & Poetry',
   description:
-    'Writing by Haseeb Sheikh: essays, poems, notes, and reflections.',
+    'Essays, poems, and notes by a writer of flowers.',
   url: 'https://scholia.unsent-letters.workers.dev',
   language: 'en-US',
   author: 'Haseeb Sheikh',
