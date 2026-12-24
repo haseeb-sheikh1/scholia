@@ -1,9 +1,8 @@
 ---
 title: since the dark year.
-subtitle: on losing what you hold dear, yet refusing to cry.
 author: a man of constant sorrow.
 publishedAt: 2026-08-09
-deck: on uncertainty, loss, and keeping the eyes dry.
+deck: on losing what you hold dear, yet refusing to cry.
 coverImage: /images/Edvard_Munch_-_Melancholy.jpg
 subjects:
   - poetry
