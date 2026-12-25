@@ -51,11 +51,27 @@ function gridClassFor(count: number) {
                 {featured.entry.data.subtitle}
               </p>
             )}
-            <p class="home-feature__deck">{featured.entry.data.deck}</p>
-            <p class="home-feature__meta">
-              By {featured.entry.data.author} ·{' '}
-              {formatEditorialDate(featured.entry.data.publishedAt)}
+            <p class="home-feature__deck">
+              {featured.entry.data.deck}
+              <a href={featured.url} class="home-feature__more">more</a>
             </p>
+            <p class="home-feature__meta">
+              By {featured.entry.data.author}
+            </p>
+            <div class="home-feature__footer">
+              <div class="home-feature__subjects">
+                {featured.entry.data.subjects.slice(0, 2).map((subject) => (
+                  <a
+                    href={`/subjects/${subject.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`}
+                  >
+                    {subject.trim()}
+                  </a>
+                ))}
+              </div>
+              <span class="home-feature__date">
+                {formatEditorialDate(featured.entry.data.publishedAt)}
+              </span>
+            </div>
             <a href={featured.url} class="pill-btn">
               Read {featured.label}
             </a>

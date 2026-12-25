@@ -804,6 +804,52 @@ a.double-ruled-label__text:hover {
   transform: scale(1.015);
 }
 
+.home-feature__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-rule);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+}
+
+.home-feature__subjects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.home-feature__subjects a {
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--subj-1);
+}
+
+.home-feature__subjects a:nth-child(2) {
+  color: var(--subj-2);
+}
+
+.home-feature__subjects a:hover {
+  text-decoration: underline;
+}
+
+.home-feature__date {
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+
+.home-feature__more {
+  margin-left: 4px;
+  font-style: italic;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--color-cerulean);
+}
+
 /* Archive 2-column top row (Featured + Editorial Subscribe Card) */
 .archive-top-row {
   display: grid;
@@ -2145,7 +2191,8 @@ a[data-footnote-backref] {
   }
 
   .home-feature {
-    padding: 0.9rem 0 1.35rem;
+    width: 92%;
+    padding: 0.65rem 0 1.35rem;
   }
 
   .home-feature__grid {
@@ -2161,63 +2208,63 @@ a[data-footnote-backref] {
   }
 
   .home-feature__media img {
-    aspect-ratio: 1.7 / 1;
+    aspect-ratio: 1.72 / 1;
   }
 
   .home-feature__content {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 1.05rem 0.25rem 0;
+    padding: 0.85rem 0.1rem 0;
     text-align: center;
   }
 
   .home-feature__kicker {
-    order: 0;
-    margin-bottom: 0.45rem;
-    font-size: 0.68rem;
+    display: none;
   }
 
   .home-feature__title {
     order: 1;
-    margin-bottom: 0.45rem;
-    font-size: clamp(1.8rem, 7vw, 2.2rem);
+    max-width: 19rem;
+    margin: 0 auto 0.38rem;
+    font-size: clamp(1.55rem, 7.4vw, 1.9rem);
     line-height: 1.08;
   }
 
   .home-feature__subtitle {
     order: 2;
-    margin-bottom: 0.55rem;
-    font-size: 1.15rem;
+    margin: 0 auto 0.35rem;
+    font-size: 1.02rem;
+    line-height: 1.35;
   }
 
   .home-feature__meta {
     order: 3;
-    margin: 0 0 0.65rem;
-    font-size: 0.72rem;
+    margin: 0 0 0.55rem;
+    font-size: 0.69rem;
+    line-height: 1.35;
   }
 
   .home-feature__deck {
     order: 4;
     max-width: 34rem;
-    margin: 0 auto 0.7rem;
-    font-size: 1rem;
-    line-height: 1.5;
+    margin: 0 auto 0.55rem;
+    font-size: 0.93rem;
+    line-height: 1.48;
+    text-align: left;
+  }
+
+  .home-feature__footer {
+    order: 6;
+    width: 100%;
+    margin-top: 0.25rem;
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--color-rule);
+    font-size: 0.67rem;
   }
 
   .home-feature__content > .pill-btn {
-    order: 5;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    color: var(--color-navy);
-    font-family: var(--font-serif);
-    font-size: 1rem;
-    font-weight: 600;
-    text-decoration: underline;
-    text-decoration-color: var(--color-rule-strong);
-    text-underline-offset: 0.22em;
+    display: none;
   }
 
   .home-feature__content > .pill-btn:hover {
