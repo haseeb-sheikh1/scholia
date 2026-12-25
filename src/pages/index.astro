@@ -102,23 +102,6 @@ function gridClassFor(count: number) {
   }
 
   {
-    subjectCounts.length > 0 && (
-      <section class="home-subjects-band" aria-label="Browse by Subject">
-        <h2 class="home-subjects-band__heading">Browse by Subject</h2>
-        <ul class="home-subjects-band__list">
-          {subjectCounts.map((subject) => (
-            <li>
-              <a href={`/subjects/${subject.slug}`} class="home-subject-cycle-link">
-                {subject.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
-
-  {
     remainingEssays.length > 0 && (
       <section class="section-band page-width">
         <div class="section-band__header">
@@ -142,6 +125,23 @@ function gridClassFor(count: number) {
         <div class={gridClassFor(remainingNotes.length)}>
           {remainingNotes.slice(0, 4).map((item) => <EntryCard item={item} />)}
         </div>
+      </section>
+    )
+  }
+
+  {
+    subjectCounts.length > 0 && (
+      <section class="home-subjects-band" aria-label="Browse by Subject">
+        <h2 class="home-subjects-band__heading">Browse by Subject</h2>
+        <ul class="home-subjects-band__list">
+          {subjectCounts.map((subject) => (
+            <li>
+              <a href={`/subjects/${subject.slug}`} class="home-subject-cycle-link">
+                {subject.name}
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
     )
   }
