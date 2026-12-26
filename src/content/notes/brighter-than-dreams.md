@@ -5,9 +5,7 @@ authorBio: >-
   a man who observes, a man who writes, a man who paints, a man who dreams, but
   a man nonetheless.
 publishedAt: 2026-12-22
-deck: >-
-  standing at the window at night, watching the dark move, until one small light
-  touches my hand and takes the weight of the giants off my chest.
+deck: of the days when I knew how a man writes tenderly.
 coverImage: /images/John_Atkinson_Grimshaw_-_Spirit_of_the_Night.jpg
 subjects:
   - poetry
