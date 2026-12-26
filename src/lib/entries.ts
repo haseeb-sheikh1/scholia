@@ -23,6 +23,14 @@ export function formatEditorialDate(date: Date): string {
   });
 }
 
+export function formatShortEditorialDate(date: Date): string {
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
 export async function getPublishedEssays(): Promise<EssayEntry[]> {
   const items = await getCollection('essays', ({ data }) => !data.draft);
   return items.sort(

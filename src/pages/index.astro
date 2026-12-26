@@ -2,12 +2,15 @@
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EntryCard from '../components/EntryCard.astro';
+import galleryWoodcut from '../assets/images/gallery-banner-woodcut.png';
 import '../styles/subject-pills.css';
 import { SITE } from '../site.config';
 import {
   buildTaxonomyCounts,
   formatEditorialDate,
+  formatShortEditorialDate,
   getAllArchiveEntries,
+  slugifyTerm,
 } from '../lib/entries';
 
 const allEntries = await getAllArchiveEntries();
@@ -56,20 +59,26 @@ function gridClassFor(count: number) {
               <a href={featured.url} class="home-feature__more">more</a>
             </p>
             <p class="home-feature__meta">
-              By {featured.entry.data.author}
+              By <strong>{featured.entry.data.author}</strong>
             </p>
             <div class="home-feature__footer">
               <div class="home-feature__subjects">
-                {featured.entry.data.subjects.slice(0, 2).map((subject) => (
+                {featured.entry.data.subjects.slice(0, 5).map((subject, idx) => (
                   <a
-                    href={`/subjects/${subject.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`}
+                    href={`/subjects/${slugifyTerm(subject)}`}
+                    class={`subject-link--${(idx % 4) + 1}`}
                   >
                     {subject.trim()}
                   </a>
                 ))}
               </div>
               <span class="home-feature__date">
-                {formatEditorialDate(featured.entry.data.publishedAt)}
+                <span class="home-feature__date--long">
+                  {formatEditorialDate(featured.entry.data.publishedAt)}
+                </span>
+                <span class="home-feature__date--short">
+                  {formatShortEditorialDate(featured.entry.data.publishedAt)}
+                </span>
               </span>
             </div>
             <a href={featured.url} class="pill-btn">
@@ -100,6 +109,30 @@ function gridClassFor(count: number) {
       </section>
     )
   }
+
+  <section class="gallery-promo page-width" aria-labelledby="gallery-promo-heading">
+    <div class="gallery-promo__inner">
+      <div class="gallery-promo__art gallery-promo__art--left" aria-hidden="true">
+        <Image src={galleryWoodcut} alt="" width={220} />
+      </div>
+
+      <div class="gallery-promo__body">
+        <h2 id="gallery-promo-heading" class="gallery-promo__title">
+          Art Gallery Coming Soon!
+        </h2>
+        <p class="gallery-promo__text">
+          And somedays, I do paint, when the world lets me, with the songs that take me somewhere far away, far beyond.
+        </p>
+        <a href="#subscribe" class="pill-btn gallery-promo__cta">
+          Subscribe
+        </a>
+      </div>
+
+      <div class="gallery-promo__art gallery-promo__art--right" aria-hidden="true">
+        <Image src={galleryWoodcut} alt="" width={220} />
+      </div>
+    </div>
+  </section>
 
   {
     remainingEssays.length > 0 && (
