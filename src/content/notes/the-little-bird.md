@@ -1,7 +1,7 @@
 ---
 title: the little bird.
 subtitle: " "
-author: Haseeb Sheikh
+author: jam and a dreamer.
 authorBio: he, who is more memories than a man.
 publishedAt: 2026-11-30
 deck: >-
