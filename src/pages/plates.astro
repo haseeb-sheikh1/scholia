@@ -1,0 +1,54 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getAllArchivePlates } from '../lib/entries';
+
+const plates = await getAllArchivePlates();
+---
+
+<BaseLayout
+  title="Plate Cabinet"
+  description="Paintings, engravings, and historical plates woven through the essays and poems of Scholia."
+>
+  <header class="archive-header">
+    <div class="double-ruled-heading">
+      <h1 class="double-ruled-heading__text">Plate Cabinet</h1>
+    </div>
+    <p class="archive-header__desc">
+      A curated cabinet of {plates.length} paintings, engravings, and historical plates woven through the essays and poems of Scholia.
+    </p>
+  </header>
+
+  <section class="section-band page-width" aria-label="Curated plates">
+    {
+      plates.length > 0 ? (
+        <div class="plates-grid">
+          {plates.map((plate) => (
+            <figure class="plate-card">
+              <a href={plate.entryUrl} class="plate-card__frame">
+                {typeof plate.src === 'string' ? (
+                  <img src={plate.src} alt={plate.alt} loading="lazy" />
+                ) : (
+                  <Image src={plate.src} alt={plate.alt} loading="lazy" />
+                )}
+              </a>
+              <figcaption class="plate-card__caption">
+                {plate.caption && (
+                  <p class="plate-card__desc">{plate.caption}</p>
+                )}
+                <p class="plate-card__source">
+                  <span>In {plate.entryLabel}:</span>{' '}
+                  <a href={plate.entryUrl}>{plate.entryTitle}</a>
+                </p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      ) : (
+        <p style="text-align: center; color: var(--color-ink-muted); font-style: italic;">
+          No plates archived yet.
+        </p>
+      )
+    }
+  </section>
+</BaseLayout>

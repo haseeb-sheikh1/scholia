@@ -10,10 +10,21 @@ import {
   formatEditorialDate,
   formatShortEditorialDate,
   getAllArchiveEntries,
+  getAllArchivePlates,
   slugifyTerm,
 } from '../lib/entries';
 
 const allEntries = await getAllArchiveEntries();
+const plates = await getAllArchivePlates();
+const collageColumns =
+  plates.length > 0
+    ? Array.from({ length: 7 }, (_, colIdx) =>
+        Array.from(
+          { length: 4 },
+          (_, rowIdx) => plates[(colIdx * 4 + rowIdx) % plates.length],
+        ),
+      )
+    : [];
 const featured =
   allEntries.find((item) => item.entry.data.featured) || allEntries[0];
 
@@ -158,6 +169,44 @@ function gridClassFor(count: number) {
         <div class={gridClassFor(remainingNotes.length)}>
           {remainingNotes.slice(0, 4).map((item) => <EntryCard item={item} />)}
         </div>
+      </section>
+    )
+  }
+
+  {
+    collageColumns.length > 0 && (
+      <section
+        class="plate-cabinet-section page-width"
+        aria-labelledby="plate-cabinet-heading"
+      >
+        <a href="/plates" class="plate-cabinet-banner">
+          <div class="plate-cabinet-banner__mosaic" aria-hidden="true">
+            {collageColumns.map((col, colIdx) => (
+              <div
+                class={`plate-cabinet-banner__col plate-cabinet-banner__col--${(colIdx % 4) + 1}`}
+              >
+                {col.map((plate) =>
+                  typeof plate.src === 'string' ? (
+                    <img src={plate.src} alt="" loading="lazy" />
+                  ) : (
+                    <Image src={plate.src} alt="" loading="lazy" />
+                  ),
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div class="plate-cabinet-banner__scrim">
+            <div class="plate-cabinet-banner__card">
+              <h2 id="plate-cabinet-heading" class="plate-cabinet-banner__title">
+                Explore the Scholia Plate Cabinet
+              </h2>
+              <p class="plate-cabinet-banner__sub">
+                A curated collection of {plates.length} paintings, engravings, and plates woven through our essays and poems
+              </p>
+            </div>
+          </div>
+        </a>
       </section>
     )
   }

@@ -1,4 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import type { ImageMetadata } from 'astro';
 
 export type EssayEntry = CollectionEntry<'essays'>;
 export type NoteEntry = CollectionEntry<'notes'>;
@@ -130,4 +131,64 @@ export function getRelatedEntries(
     });
 
   return scored.slice(0, limit).map((s) => s.item);
+}
+
+export interface ArchivePlate {
+  src: string | ImageMetadata;
+  alt: string;
+  caption: string;
+  entryTitle: string;
+  entryUrl: string;
+  entryLabel: 'Essay' | 'Note';
+}
+
+const INLINE_IMAGE_RE =
+  /!\[([^\]]*)\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+"([^"]*)")?\s*\)/g;
+
+function cleanPlateCaption(raw: string): string {
+  return raw.replace(/\s+/g, ' ').trim();
+}
+
+export async function getAllArchivePlates(): Promise<ArchivePlate[]> {
+  const entries = await getAllArchiveEntries();
+  const seen = new Set<string>();
+  const plates: ArchivePlate[] = [];
+
+  for (const item of entries) {
+    const { title, coverImage, coverAlt } = item.entry.data;
+    if (coverImage) {
+      const key =
+        typeof coverImage === 'string' ? coverImage.trim() : coverImage.src;
+      if (key && !seen.has(key)) {
+        seen.add(key);
+        plates.push({
+          src: coverImage,
+          alt: coverAlt || title,
+          caption: coverAlt || '',
+          entryTitle: title,
+          entryUrl: item.url,
+          entryLabel: item.label,
+        });
+      }
+    }
+
+    const body = item.entry.body || '';
+    for (const match of body.matchAll(INLINE_IMAGE_RE)) {
+      const alt = cleanPlateCaption(match[1] || '');
+      const url = (match[2] || match[3] || '').trim();
+      const caption = cleanPlateCaption(match[4] || '');
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      plates.push({
+        src: url,
+        alt: alt || caption || title,
+        caption: caption || alt,
+        entryTitle: title,
+        entryUrl: item.url,
+        entryLabel: item.label,
+      });
+    }
+  }
+
+  return plates;
 }

@@ -934,6 +934,202 @@ a.double-ruled-label__text:hover {
   font-size: 0.86rem;
 }
 
+/* Plate Cabinet Mosaic Banner + /plates Gallery */
+.plate-cabinet-section {
+  margin: 1rem auto 2.8rem;
+}
+
+.plate-cabinet-banner {
+  position: relative;
+  display: block;
+  height: 292px;
+  overflow: hidden;
+  text-decoration: none;
+  background: var(--color-bg);
+}
+
+.plate-cabinet-banner__mosaic {
+  position: absolute;
+  inset: -14px -4px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.plate-cabinet-banner__col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plate-cabinet-banner__col--1 {
+  transform: translateY(-10px);
+}
+
+.plate-cabinet-banner__col--2 {
+  transform: translateY(-48px);
+}
+
+.plate-cabinet-banner__col--3 {
+  transform: translateY(-22px);
+}
+
+.plate-cabinet-banner__col--4 {
+  transform: translateY(-60px);
+}
+
+.plate-cabinet-banner__col img {
+  width: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.45s ease;
+}
+
+.plate-cabinet-banner__col--1 img:nth-child(odd) {
+  aspect-ratio: 4 / 5;
+}
+
+.plate-cabinet-banner__col--1 img:nth-child(even) {
+  aspect-ratio: 4 / 3;
+}
+
+.plate-cabinet-banner__col--2 img:nth-child(odd) {
+  aspect-ratio: 3 / 4;
+}
+
+.plate-cabinet-banner__col--2 img:nth-child(even) {
+  aspect-ratio: 1 / 1;
+}
+
+.plate-cabinet-banner__col--3 img:nth-child(odd) {
+  aspect-ratio: 1 / 1;
+}
+
+.plate-cabinet-banner__col--3 img:nth-child(even) {
+  aspect-ratio: 3 / 4;
+}
+
+.plate-cabinet-banner__col--4 img:nth-child(odd) {
+  aspect-ratio: 5 / 4;
+}
+
+.plate-cabinet-banner__col--4 img:nth-child(even) {
+  aspect-ratio: 3 / 4;
+}
+
+.plate-cabinet-banner__scrim {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.2rem 3.4rem;
+}
+
+.plate-cabinet-banner__card {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(2px);
+  padding: 2rem 2.4rem;
+  text-align: center;
+  transition: background-color 0.25s ease;
+}
+
+.plate-cabinet-banner:hover .plate-cabinet-banner__card {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.plate-cabinet-banner:hover .plate-cabinet-banner__mosaic img {
+  transform: scale(1.015);
+}
+
+.plate-cabinet-banner__title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: clamp(1.22rem, 1.95vw, 1.56rem);
+  line-height: 1.32;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  margin: 0 0 0.7rem;
+  transition: color 0.2s ease;
+}
+
+.plate-cabinet-banner:hover .plate-cabinet-banner__title {
+  color: var(--color-navy);
+}
+
+.plate-cabinet-banner__sub {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(0.84rem, 1.1vw, 0.96rem);
+  line-height: 1.55;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.plates-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.4rem 2rem;
+}
+
+.plate-card {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.plate-card__frame {
+  display: block;
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  padding: 12px;
+  margin-bottom: 12px;
+  text-decoration: none;
+  overflow: hidden;
+}
+
+.plate-card__frame img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.plate-card__frame:hover img {
+  transform: scale(1.02);
+}
+
+.plate-card__caption {
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  line-height: 1.48;
+  color: var(--color-ink);
+}
+
+.plate-card__desc {
+  margin: 0 0 6px;
+  color: var(--color-ink);
+}
+
+.plate-card__source {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  color: var(--color-ink-muted);
+}
+
+.plate-card__source a {
+  color: var(--color-navy);
+  font-weight: 600;
+  text-decoration-color: var(--color-cerulean);
+}
+
 /* Archive 2-column top row (Featured + Editorial Subscribe Card) */
 .archive-top-row {
   display: grid;
@@ -2266,8 +2462,21 @@ a[data-footnote-backref] {
   }
 
   .card-grid-4,
-  .card-grid-3 {
+  .card-grid-3,
+  .plates-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plate-cabinet-banner__mosaic {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .plate-cabinet-banner__col:nth-child(n + 6) {
+    display: none;
+  }
+
+  .plate-cabinet-banner__scrim {
+    padding: 2rem 2.2rem;
   }
 
   .home-feature__grid,
@@ -2485,6 +2694,54 @@ a[data-footnote-backref] {
     font-size: 1.02rem;
     line-height: 1.52;
     margin-bottom: 1.3rem;
+  }
+
+  .plate-cabinet-section {
+    margin: 0.75rem auto 2rem;
+  }
+
+  .plate-cabinet-banner {
+    height: 390px;
+  }
+
+  .plate-cabinet-banner__mosaic {
+    inset: -12px -6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .plate-cabinet-banner__col {
+    gap: 8px;
+  }
+
+  .plate-cabinet-banner__col:nth-child(n + 5) {
+    display: none;
+  }
+
+  .plate-cabinet-banner__scrim {
+    padding: 2.6rem 1.25rem;
+  }
+
+  .plate-cabinet-banner__card {
+    padding: 2rem 1.25rem;
+    background: rgba(255, 255, 255, 0.9);
+  }
+
+  .plate-cabinet-banner__title {
+    font-size: 1.24rem;
+    line-height: 1.38;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.75rem;
+  }
+
+  .plate-cabinet-banner__sub {
+    font-size: 0.86rem;
+    line-height: 1.52;
+    letter-spacing: 0.06em;
+  }
+
+  .plates-grid {
+    grid-template-columns: 1fr;
   }
 
   .archive-top-row {
