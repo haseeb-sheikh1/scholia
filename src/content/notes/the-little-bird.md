@@ -3,8 +3,8 @@ title: the little bird.
 subtitle: " "
 author: jam and a dreamer.
 authorBio: >-
-  he, who is more memories than a man. she, who is more carefree than the little
-  bird here.
+  he, who himself is a dream in a dreamy world. she, who is more carefree than
+  the little bird here.
 publishedAt: 2026-11-30
 deck: >-
   a dream, that I dreamt, in the broad daylight. and this was the infamous bird,
