@@ -1076,6 +1076,10 @@ a.double-ruled-label__text:hover {
   margin: 0 0 8px;
 }
 
+.entry-card__byline strong {
+  font-weight: inherit;
+}
+
 .entry-card__deck {
   font-family: var(--font-serif);
   font-size: 1rem;
@@ -1111,8 +1115,29 @@ a.double-ruled-label__text:hover {
 }
 
 .entry-card__subj {
+  display: inline-block;
   font-weight: 600;
   text-decoration: none;
+}
+
+.entry-card__subj::first-letter {
+  text-transform: uppercase;
+}
+
+a.subject-link--1 {
+  color: var(--subj-1);
+}
+
+a.subject-link--2 {
+  color: var(--subj-2);
+}
+
+a.subject-link--3 {
+  color: var(--subj-3);
+}
+
+a.subject-link--4 {
+  color: var(--subj-4);
 }
 
 .entry-card__subj:hover {
@@ -1122,6 +1147,45 @@ a.double-ruled-label__text:hover {
 .entry-card__date {
   color: var(--color-ink-soft);
   white-space: nowrap;
+}
+
+/* Essay card layout (PDR-style: image, title, bold author, subjects, short date) */
+.entry-card--essay .entry-card__thumb {
+  margin-bottom: 12px;
+}
+
+.entry-card--essay .entry-card__title {
+  font-size: 1.32rem;
+  line-height: 1.2;
+  margin-bottom: 4px;
+}
+
+.entry-card--essay .entry-card__byline {
+  font-size: 0.94rem;
+  color: var(--color-ink-muted);
+  margin-bottom: 1.15rem;
+}
+
+.entry-card--essay .entry-card__byline strong {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.entry-card--essay .entry-card__bottom {
+  padding-top: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  font-size: 0.78rem;
+  line-height: 1.38;
+}
+
+.entry-card--essay .entry-card__subjects {
+  gap: 3px 10px;
+}
+
+.entry-card--essay .entry-card__date {
+  color: var(--color-ink);
 }
 
 /* ==========================================================================
