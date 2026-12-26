@@ -18,7 +18,7 @@ indexTerm: a flowery description of you and I.
 featured: true
 draft: false
 ---
-![](/images/1920px-Odilon_Redon_-_Closed_Eyes_-_Google_Art_Project.jpg "odilon redon, *closed eyes* (1890).")
+![](/images/1920px-Odilon_Redon_-_Closed_Eyes_-_Google_Art_Project.jpg "odilon redon, closed eyes(1890).")
 
 > the grey of the sky is me,
 > you, the most colorful sight.
