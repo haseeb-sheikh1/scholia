@@ -1,12 +1,15 @@
 ---
 title: a wise man in disguise.
-subtitle: on the light that stays when the rest goes dark.
 author: Haseeb Sheikh
 authorBio: >-
   a man who observes, a man who writes, a man who paints, a man who dreams, but
   a man nonetheless.
 publishedAt: 2026-10-16
-deck: I saw the pale moon breaking apart, and still saw the light behind it.
+deck: >-
+  I cannot but think that, those with the brightest of lights, live with a
+  darkened soul and longer nights , and if I were to tell you the reason, the
+  world would think me mad, but a little madness, indeed, is a must, makes us
+  feel alive and removes the dust, the dust of thinking, the rust of love.
 coverImage: /images/Caspar_David_Friedrich_-_Zwei_Männer_in_Betrachtung_des_Mondes.jpg
 subjects:
   - "poetry "
