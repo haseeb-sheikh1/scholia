@@ -2,7 +2,7 @@
 title: since the dark year.
 author: a man of constant sorrow.
 publishedAt: 2026-08-09
-deck: on losing what you hold dear, yet refusing to cry.
+deck: have I ever cried?
 coverImage: /images/Edvard_Munch_-_Melancholy.jpg
 subjects:
   - poetry
