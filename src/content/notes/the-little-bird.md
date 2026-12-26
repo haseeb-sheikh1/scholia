@@ -1,12 +1,12 @@
 ---
 title: the little bird.
-subtitle: what he said about the hollow man, and why he didn't call it a song.
+subtitle: " "
 author: Haseeb Sheikh
 authorBio: he, who is more memories than a man.
 publishedAt: 2026-11-30
 deck: >-
-  a bird flew past and told me the truth instead of singing, and still left me
-  with my dreams.
+  a dream, that I dreamt, in the broad daylight. and this was the infamous bird,
+  with whom, jam used to talk.
 coverImage: /images/Friedrich,_Caspar_David_-_Mönch_am_Meer_-_Alte_Nationalgalerie_in_Berlin.jpg
 subjects:
   - "Poetry "
