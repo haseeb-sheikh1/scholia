@@ -1,6 +1,5 @@
 ---
 title: the burden of love.
-subtitle: a short note on love, living, and the wings that death often gives us.
 author: a writer of flowers.
 publishedAt: 2026-12-24
 deck: those who live cannot love!
