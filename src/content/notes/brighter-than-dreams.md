@@ -1,6 +1,6 @@
 ---
 title: Brighter than dreams
-author: Haseeb Sheikh
+author: a man of the sea, dark and mysterious.
 authorBio: >-
   a man who observes, a man who writes, a man who paints, a man who dreams, but
   a man nonetheless.
