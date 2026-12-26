@@ -14,7 +14,7 @@ coverImage: /images/Caspar_David_Friedrich_-_Zwei_Männer_in_Betrachtung_des_Mon
 subjects:
   - "poetry "
 tags:
-  - poetry
+  - hope
 indexLetter: w
 indexTerm: a wise man in disguise
 featured: true
