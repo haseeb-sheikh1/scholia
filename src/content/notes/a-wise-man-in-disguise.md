@@ -1,6 +1,6 @@
 ---
 title: a wise man in disguise.
-author: Haseeb Sheikh
+author: a man of thinking.
 authorBio: >-
   a man who observes, a man who writes, a man who paints, a man who dreams, but
   a man nonetheless.
