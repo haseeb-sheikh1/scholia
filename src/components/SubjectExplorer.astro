@@ -1,0 +1,138 @@
+---
+import { Image } from 'astro:assets';
+import type { SubjectCard } from '../lib/entries';
+
+interface Props {
+  subjects: SubjectCard[];
+  heading?: string;
+}
+
+const {
+  subjects,
+  heading = 'Browse by Subject',
+} = Astro.props;
+const uid = `se-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+{
+  subjects.length > 0 && (
+    <section
+      class="subject-explorer"
+      id={uid}
+      aria-labelledby={`${uid}-heading`}
+    >
+      <div class="subject-explorer__header page-width">
+        <h2 id={`${uid}-heading`} class="subject-explorer__heading">
+          {heading}
+        </h2>
+
+        <div class="subject-explorer__controls" aria-label="Scroll subjects">
+          <button
+            type="button"
+            class="subject-explorer__arrow"
+            data-dir="prev"
+            aria-label="Previous subjects"
+            title="Previous"
+          >
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="31" y1="20" x2="9" y2="20" />
+              <polyline points="18 11 9 20 18 29" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="subject-explorer__arrow"
+            data-dir="next"
+            aria-label="Next subjects"
+            title="Next"
+          >
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="9" y1="20" x2="31" y2="20" />
+              <polyline points="22 11 31 20 22 29" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="subject-explorer__viewport">
+        <div
+          class="subject-explorer__track"
+          tabindex="0"
+          role="region"
+          aria-label="Subjects"
+        >
+          {subjects.map((subject, idx) => (
+            <article class={`subject-card subject-card--${(idx % 4) + 1}`}>
+              <div class="subject-card__media">
+                <a href={`/subjects/${subject.slug}`} tabindex="-1" aria-hidden="true">
+                  {typeof subject.image === 'string' ? (
+                    <img
+                      src={subject.image}
+                      alt={subject.imageAlt}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <Image
+                      src={subject.image}
+                      alt={subject.imageAlt}
+                      loading="lazy"
+                    />
+                  )}
+                </a>
+              </div>
+
+              <a
+                href={`/subjects/${subject.slug}`}
+                class="subject-card__overlay-link"
+                aria-label={`${subject.name} — ${subject.count} ${subject.count === 1 ? 'piece' : 'pieces'}`}
+              />
+
+              <div class="subject-card__body">
+                <div class="subject-card__kicker-row">
+                  <a
+                    href={`/subjects/${subject.slug}`}
+                    class={`subject-card__kicker subject-link--${(idx % 4) + 1}`}
+                  >
+                    {`${subject.count} ${subject.count === 1 ? 'Piece' : 'Pieces'}`}
+                  </a>
+                </div>
+                <h3 class="subject-card__title">{subject.name}</h3>
+                <p class="subject-card__quote">{subject.subtitle}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  document.querySelectorAll<HTMLElement>('.subject-explorer').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('.subject-explorer__track');
+    const prevBtn = root.querySelector<HTMLButtonElement>('[data-dir="prev"]');
+    const nextBtn = root.querySelector<HTMLButtonElement>('[data-dir="next"]');
+    if (!track || !prevBtn || !nextBtn) return;
+
+    function updateButtons() {
+      if (!track || !prevBtn || !nextBtn) return;
+      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth - 4);
+      prevBtn.disabled = track.scrollLeft <= 4;
+      nextBtn.disabled = track.scrollLeft >= maxScroll;
+    }
+
+    function scrollByCard(direction: number) {
+      if (!track) return;
+      const firstCard = track.querySelector<HTMLElement>('.subject-card');
+      const gap = parseFloat(getComputedStyle(track).columnGap || '24') || 24;
+      const step = firstCard ? firstCard.offsetWidth + gap : track.clientWidth * 0.85;
+      track.scrollBy({ left: direction * step, behavior: 'smooth' });
+    }
+
+    prevBtn.addEventListener('click', () => scrollByCard(-1));
+    nextBtn.addEventListener('click', () => scrollByCard(1));
+    track.addEventListener('scroll', updateButtons, { passive: true });
+    window.addEventListener('resize', updateButtons, { passive: true });
+    updateButtons();
+  });
+</script>

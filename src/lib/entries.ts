@@ -79,6 +79,112 @@ export interface TermCount {
   count: number;
 }
 
+export interface SubjectCard {
+  name: string;
+  slug: string;
+  count: number;
+  image: string | ImageMetadata;
+  imageAlt: string;
+  subtitle: string;
+}
+
+const SUBJECT_CURATION: Record<
+  string,
+  { image: string; imageAlt: string; subtitle: string; order: number }
+> = {
+  poetry: {
+    image: '/images/Bust_of_Homer_from_the_Naples_Museum_(3611954630).jpg',
+    imageAlt: 'Marble bust of Homer, Naples National Archaeological Museum',
+    subtitle: '“Poetry is the shadow cast by our streetlamps on the sky.”',
+    order: 1,
+  },
+  philosophy: {
+    image: "/images/A_Scholar_in_His_Study_('Faust')_MET_DP814791.jpg",
+    imageAlt: "Rembrandt, A Scholar in His Study ('Faust')",
+    subtitle: '“Philosophy begins in wonder, and stays where questions outlast ease.”',
+    order: 2,
+  },
+  books: {
+    image:
+      '/images/Friedrich_Nietzsche_-_Die_Geburt_der_Tragödie_aus_dem_Geiste_der_Musk._Leipzig,_E._W._Fritzsch,_1872_-_title_page.jpg',
+    imageAlt: "Title page of Nietzsche's The Birth of Tragedy (1872)",
+    subtitle: '“A room without books is like a body without a soul.”',
+    order: 3,
+  },
+  love: {
+    image: '/images/1920px-Odilon_Redon_-_Closed_Eyes_-_Google_Art_Project.jpg',
+    imageAlt: 'Odilon Redon, Closed Eyes (1890)',
+    subtitle: '“Love is not consolation. It is light.”',
+    order: 4,
+  },
+  notes: {
+    image:
+      "/images/Writing_and_drawing_made_easy,_amusing_and_instructive_-_containing_the_whole_alphabet_in_all_the_characters_now_us'd,_both_in_printing_and_penmanship_-_each_illustrated_by_emblematic_devices_and_(14750686952).jpg",
+    imageAlt: '18th-century penmanship and calligraphy plate',
+    subtitle: '“Brief observations caught on the wing before the hour moves on.”',
+    order: 5,
+  },
+  review: {
+    image: '/images/Dionysus_from_Apollo_Temple,_330_BC,_AM_Delphi,_201373.jpg',
+    imageAlt: 'Marble head of Dionysus from the Temple of Apollo at Delphi',
+    subtitle: '“An honest reckoning with the pages and thinkers left open.”',
+    order: 6,
+  },
+  thoughts: {
+    image:
+      '/images/Friedrich,_Caspar_David_-_Wanderer_über_dem_Nebelmeer.jpg',
+    imageAlt: 'Caspar David Friedrich, Wanderer above the Sea of Fog',
+    subtitle: '“Fragments gathered mid-walk, before they settle into certainty.”',
+    order: 7,
+  },
+};
+
+function formatSubjectTitle(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return trimmed;
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+export function buildSubjectCards(entries: ArchiveEntry[]): SubjectCard[] {
+  const counts = Array.from(buildTaxonomyCounts(entries, 'subjects').values());
+
+  return counts
+    .sort((a, b) => {
+      const orderA = SUBJECT_CURATION[a.slug]?.order ?? 999;
+      const orderB = SUBJECT_CURATION[b.slug]?.order ?? 999;
+      if (orderA !== orderB) return orderA - orderB;
+      return b.count - a.count || a.name.localeCompare(b.name);
+    })
+    .map((term) => {
+      const curated = SUBJECT_CURATION[term.slug];
+      const fallbackEntry = entries.find(
+        (item) =>
+          item.entry.data.coverImage &&
+          item.entry.data.subjects.some((s) => slugifyTerm(s) === term.slug),
+      );
+      const image =
+        curated?.image ||
+        fallbackEntry?.entry.data.coverImage ||
+        '/images/Bust_of_Homer_from_the_Naples_Museum_(3611954630).jpg';
+      const imageAlt =
+        curated?.imageAlt ||
+        fallbackEntry?.entry.data.coverAlt ||
+        formatSubjectTitle(term.name);
+      const subtitle =
+        curated?.subtitle ||
+        `Essays, poems, and reflections filed under ${term.name.trim().toLowerCase()}.`;
+
+      return {
+        name: formatSubjectTitle(term.name),
+        slug: term.slug,
+        count: term.count,
+        image,
+        imageAlt,
+        subtitle,
+      };
+    });
+}
+
 export function buildTaxonomyCounts(
   entries: ArchiveEntry[],
   field: 'subjects' | 'tags',

@@ -3,11 +3,11 @@ import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EntryCard from '../components/EntryCard.astro';
 import FeaturedSpread from '../components/FeaturedSpread.astro';
+import SubjectExplorer from '../components/SubjectExplorer.astro';
 import galleryWoodcut from '../assets/images/gallery-banner-woodcut.png';
-import '../styles/subject-pills.css';
 import { SITE } from '../site.config';
 import {
-  buildTaxonomyCounts,
+  buildSubjectCards,
   getAllArchiveEntries,
   getAllArchivePlates,
 } from '../lib/entries';
@@ -32,9 +32,7 @@ const remainingEssays = allEntries.filter(
 const remainingNotes = allEntries.filter(
   (item) => item.kind === 'notes' && item.url !== featured?.url,
 );
-const subjectCounts = Array.from(
-  buildTaxonomyCounts(allEntries, 'subjects').values(),
-).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+const subjectCards = buildSubjectCards(allEntries);
 
 function gridClassFor(count: number) {
   if (count >= 4) return 'card-grid-4';
@@ -136,20 +134,5 @@ function gridClassFor(count: number) {
     )
   }
 
-  {
-    subjectCounts.length > 0 && (
-      <section class="home-subjects-band" aria-label="Browse by Subject">
-        <h2 class="home-subjects-band__heading">Browse by Subject</h2>
-        <ul class="home-subjects-band__list">
-          {subjectCounts.map((subject) => (
-            <li>
-              <a href={`/subjects/${subject.slug}`} class="home-subject-cycle-link">
-                {subject.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
+  <SubjectExplorer subjects={subjectCards} />
 </BaseLayout>

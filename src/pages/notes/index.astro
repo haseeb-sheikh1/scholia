@@ -2,17 +2,15 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EntryCard from '../../components/EntryCard.astro';
 import FeaturedSpread from '../../components/FeaturedSpread.astro';
-import '../../styles/subject-pills.css';
-import { buildTaxonomyCounts, getAllArchiveEntries } from '../../lib/entries';
+import SubjectExplorer from '../../components/SubjectExplorer.astro';
+import { buildSubjectCards, getAllArchiveEntries } from '../../lib/entries';
 
 const all = await getAllArchiveEntries();
 const notes = all.filter((item) => item.kind === 'notes');
 const featuredNote =
   notes.find((item) => item.entry.data.featured) || notes[0];
 const restNotes = notes.filter((item) => item.url !== featuredNote?.url);
-const subjectCounts = Array.from(
-  buildTaxonomyCounts(all, 'subjects').values(),
-).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+const subjectCards = buildSubjectCards(all);
 ---
 
 <BaseLayout
@@ -42,22 +40,7 @@ const subjectCounts = Array.from(
     )
   }
 
-  {
-    subjectCounts.length > 0 && (
-      <section class="subjects-band" aria-label="Browse by Subject">
-        <h2 class="subjects-band__heading">Browse by Subject</h2>
-        <ul class="subjects-band__list">
-          {subjectCounts.map((s) => (
-            <li>
-              <a href={`/subjects/${s.slug}`} class="subject-cycle-link">
-                {s.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    )
-  }
+  <SubjectExplorer subjects={subjectCards} />
 
   {
     restNotes.length > 0 && (
