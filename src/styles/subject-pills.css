@@ -1,6 +1,6 @@
 .home-subjects-band,
 .subjects-band {
-  background-color: var(--color-surface);
+  background-color: var(--color-mist);
   border-top: 1px solid var(--color-rule);
   border-bottom: 1px solid var(--color-rule);
   padding: clamp(1.7rem, 3vw, 2.5rem) 1rem;
@@ -10,10 +10,10 @@
 
 .home-subjects-band__heading,
 .subjects-band__heading {
-  font-family: var(--font-serif);
-  font-size: clamp(1.4rem, 2.4vw, 1.75rem);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-family: var(--font-heading);
+  font-size: clamp(1.65rem, 2.6vw, 2.1rem);
+  font-weight: 400;
+  letter-spacing: 0;
   color: var(--color-ink);
   margin: 0 0 1.25rem;
 }
@@ -43,7 +43,7 @@
   background-color: var(--color-bg);
   font-family: var(--font-sans);
   font-size: 0.94rem;
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: none;
   line-height: 1.3;
   transition:
@@ -55,7 +55,7 @@
 .home-subject-cycle-link:hover,
 .subject-cycle-link:hover {
   border-color: currentColor;
-  background-color: var(--color-mist);
+  background-color: var(--color-paper);
   transform: translateY(-1px);
 }
 
@@ -110,7 +110,7 @@
   .subject-cycle-link {
     min-height: 44px;
     padding: 0.45rem 0.35rem;
-    font-size: 0.88rem;
+    font-size: 0.9375rem;
     overflow-wrap: anywhere;
   }
 }
