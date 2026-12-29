@@ -1,0 +1,106 @@
+---
+import { Image } from 'astro:assets';
+import type { ArchiveEntry } from '../lib/entries';
+import {
+  formatEditorialDate,
+  formatShortEditorialDate,
+  slugifyTerm,
+} from '../lib/entries';
+
+interface Props {
+  item: ArchiveEntry;
+  showKicker?: boolean;
+  variant?: 'home' | 'archive';
+  headingTag?: 'h1' | 'h2';
+  featuredLabel?: string;
+}
+
+const {
+  item,
+  showKicker = true,
+  variant = 'home',
+  headingTag = 'h2',
+  featuredLabel = item.label,
+} = Astro.props;
+const isArchive = variant === 'archive';
+const HeadingTag = headingTag;
+const subtitle = item.entry.data.subtitle?.trim();
+---
+
+<section
+  class={`home-feature${isArchive ? ' home-feature--archive' : ''} page-width`}
+  aria-label={`Featured ${featuredLabel}`}
+>
+  <div class="home-feature__grid">
+    <div class="home-feature__content">
+      {
+        showKicker && (
+          <a
+            href={item.kind === 'essays' ? '/essays' : '/notes'}
+            class="home-feature__kicker"
+          >
+            Featured {featuredLabel}
+          </a>
+        )
+      }
+      <HeadingTag class="home-feature__title">
+        <a href={item.url}>{item.entry.data.title}</a>
+      </HeadingTag>
+      {
+        subtitle && (
+          <p class="home-feature__subtitle">{subtitle}</p>
+        )
+      }
+      <p class="home-feature__deck">
+        {item.entry.data.deck}
+        <a href={item.url} class="home-feature__more">more</a>
+      </p>
+      <p class="home-feature__meta">
+        By <strong>{item.entry.data.author}</strong>
+      </p>
+      <div class="home-feature__footer">
+        <div class="home-feature__subjects">
+          {
+            item.entry.data.subjects.slice(0, 5).map((subject, idx) => (
+              <a
+                href={`/subjects/${slugifyTerm(subject)}`}
+                class={`subject-link--${(idx % 4) + 1}`}
+              >
+                {subject.trim()}
+              </a>
+            ))
+          }
+        </div>
+        <span class="home-feature__date">
+          <span class="home-feature__date--long">
+            {formatEditorialDate(item.entry.data.publishedAt)}
+          </span>
+          <span class="home-feature__date--short">
+            {formatShortEditorialDate(item.entry.data.publishedAt)}
+          </span>
+        </span>
+      </div>
+      <a href={item.url} class="pill-btn">
+        Read {featuredLabel}
+      </a>
+    </div>
+
+    {
+      item.entry.data.coverImage && (
+        <a href={item.url} class="home-feature__media">
+          {typeof item.entry.data.coverImage === 'string' ? (
+            <img
+              src={item.entry.data.coverImage}
+              alt={item.entry.data.coverAlt || item.entry.data.title}
+            />
+          ) : (
+            <Image
+              src={item.entry.data.coverImage}
+              alt={item.entry.data.coverAlt || item.entry.data.title}
+            />
+          )}
+        </a>
+      )
+    }
+  </div>
+</section>

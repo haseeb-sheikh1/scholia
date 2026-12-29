@@ -2,16 +2,14 @@
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import EntryCard from '../components/EntryCard.astro';
+import FeaturedSpread from '../components/FeaturedSpread.astro';
 import galleryWoodcut from '../assets/images/gallery-banner-woodcut.png';
 import '../styles/subject-pills.css';
 import { SITE } from '../site.config';
 import {
   buildTaxonomyCounts,
-  formatEditorialDate,
-  formatShortEditorialDate,
   getAllArchiveEntries,
   getAllArchivePlates,
-  slugifyTerm,
 } from '../lib/entries';
 
 const allEntries = await getAllArchiveEntries();
@@ -46,80 +44,7 @@ function gridClassFor(count: number) {
 ---
 
 <BaseLayout title={SITE.title} description={SITE.description}>
-  {
-    featured && (
-      <section class="home-feature page-width" aria-label="Featured">
-        <div class="home-feature__grid">
-          <div class="home-feature__content">
-            <a
-              href={featured.kind === 'essays' ? '/essays' : '/notes'}
-              class="home-feature__kicker"
-            >
-              Featured {featured.label}
-            </a>
-            <h1 class="home-feature__title">
-              <a href={featured.url}>{featured.entry.data.title}</a>
-            </h1>
-            {featured.entry.data.subtitle && (
-              <p class="home-feature__subtitle">
-                {featured.entry.data.subtitle}
-              </p>
-            )}
-            <p class="home-feature__deck">
-              {featured.entry.data.deck}
-              <a href={featured.url} class="home-feature__more">more</a>
-            </p>
-            <p class="home-feature__meta">
-              By <strong>{featured.entry.data.author}</strong>
-            </p>
-            <div class="home-feature__footer">
-              <div class="home-feature__subjects">
-                {featured.entry.data.subjects.slice(0, 5).map((subject, idx) => (
-                  <a
-                    href={`/subjects/${slugifyTerm(subject)}`}
-                    class={`subject-link--${(idx % 4) + 1}`}
-                  >
-                    {subject.trim()}
-                  </a>
-                ))}
-              </div>
-              <span class="home-feature__date">
-                <span class="home-feature__date--long">
-                  {formatEditorialDate(featured.entry.data.publishedAt)}
-                </span>
-                <span class="home-feature__date--short">
-                  {formatShortEditorialDate(featured.entry.data.publishedAt)}
-                </span>
-              </span>
-            </div>
-            <a href={featured.url} class="pill-btn">
-              Read {featured.label}
-            </a>
-          </div>
-
-          {featured.entry.data.coverImage && (
-            <a href={featured.url} class="home-feature__media">
-              {typeof featured.entry.data.coverImage === 'string' ? (
-                <img
-                  src={featured.entry.data.coverImage}
-                  alt={
-                    featured.entry.data.coverAlt || featured.entry.data.title
-                  }
-                />
-              ) : (
-                <Image
-                  src={featured.entry.data.coverImage}
-                  alt={
-                    featured.entry.data.coverAlt || featured.entry.data.title
-                  }
-                />
-              )}
-            </a>
-          )}
-        </div>
-      </section>
-    )
-  }
+  {featured && <FeaturedSpread item={featured} headingTag="h1" />}
 
   <section class="gallery-promo page-width" aria-labelledby="gallery-promo-heading">
     <div class="gallery-promo__inner">

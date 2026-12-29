@@ -1,14 +1,16 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import EntryCard from '../../components/EntryCard.astro';
+import FeaturedSpread from '../../components/FeaturedSpread.astro';
 import ReminderWidget from '../../components/ReminderWidget.astro';
 import '../../styles/subject-pills.css';
 import { buildTaxonomyCounts, getAllArchiveEntries } from '../../lib/entries';
 
 const all = await getAllArchiveEntries();
 const essays = all.filter((item) => item.kind === 'essays');
-const featuredEssay = essays[0];
-const restEssays = essays.slice(1);
+const featuredEssay =
+  essays.find((item) => item.entry.data.featured) || essays[0];
+const restEssays = essays.filter((item) => item.url !== featuredEssay?.url);
 const subjectCounts = Array.from(
   buildTaxonomyCounts(all, 'subjects').values(),
 ).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
@@ -18,39 +20,24 @@ const subjectCounts = Array.from(
   title="Essays"
   description="Long-form essays, reflections, and extended pieces on Scholia."
 >
-  <header class="archive-header">
+  <header class="archive-header archive-header--feature">
     <div class="double-ruled-heading">
       <h1 class="double-ruled-heading__text">Essays</h1>
     </div>
-    <p class="archive-header__desc">
-      Long-form essays, reflections, and extended pieces.
-    </p>
   </header>
 
   {
     featuredEssay ? (
-      <div class="page-width">
-        <div class="archive-top-row">
-          <EntryCard item={featuredEssay} />
-
-          <aside class="archive-intro-card">
-            <h2 class="archive-intro-card__title">Notes &amp; New Writing</h2>
-            <p class="archive-intro-card__desc">
-              Receive an email when new essays, poems, or notes are published on Scholia.
-            </p>
-            <ReminderWidget mode="subscribe" compact={true} />
-          </aside>
-        </div>
-      </div>
+      <FeaturedSpread item={featuredEssay} showKicker={false} variant="archive" />
     ) : (
       <section class="section-band page-width">
         <div class="archive-top-row">
           <div class="archive-intro-card">
             <h2 class="archive-intro-card__title">First Essays Forthcoming</h2>
             <p class="archive-intro-card__desc">
-              No long-form essays have been published here yet. In the meantime, you can read shorter pieces in <a href="/notes">Notes &amp; Poems</a>.
+              No long-form essays have been published here yet. In the meantime, you can read shorter pieces in <a href="/notes">Poems</a>.
             </p>
-            <a href="/notes" class="pill-btn">Browse Notes &amp; Poems</a>
+            <a href="/notes" class="pill-btn">Browse Poems</a>
           </div>
 
           <aside class="archive-intro-card">

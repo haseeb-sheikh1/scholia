@@ -724,6 +724,10 @@ a.double-ruled-label__text:hover {
   padding: 2.8rem 0 2.6rem;
 }
 
+.home-feature--archive {
+  padding: 2rem 0 2.2rem;
+}
+
 .home-feature__grid {
   display: grid;
   grid-template-columns: 1fr 1.12fr;
@@ -819,6 +823,10 @@ a.double-ruled-label__text:hover {
   border-top: 1px solid var(--color-rule);
   font-family: var(--font-sans);
   font-size: 0.76rem;
+}
+
+.home-feature__content > .pill-btn {
+  margin-top: 18px;
 }
 
 .home-feature__subjects {
@@ -2099,6 +2107,14 @@ a[data-footnote-backref] {
   text-align: center;
 }
 
+.archive-header--feature {
+  padding: 1.2rem 0 0;
+}
+
+.archive-header--feature .double-ruled-heading {
+  margin: 0.75rem 0 0;
+}
+
 .archive-header__desc {
   font-family: var(--font-serif);
   font-size: 1.2rem;
@@ -2560,6 +2576,61 @@ a[data-footnote-backref] {
   .home-feature {
     width: 92%;
     padding: 1.25rem 0 1.45rem;
+  }
+
+  .archive-header--feature {
+    padding: 0.75rem 0 0;
+  }
+
+  .archive-header--feature .double-ruled-heading {
+    margin: 0.45rem 0 0.95rem;
+  }
+
+  .archive-header--feature .double-ruled-heading__text {
+    font-size: 1.58rem;
+    padding: 0 0.95rem;
+  }
+
+  .home-feature--archive {
+    padding: 0 0 0.5rem;
+  }
+
+  .home-feature--archive .home-feature__media img {
+    aspect-ratio: 1.55 / 1;
+  }
+
+  .home-feature--archive .home-feature__content {
+    align-items: flex-start;
+    text-align: left;
+    padding: 0.95rem 0 0;
+  }
+
+  .home-feature--archive .home-feature__title {
+    max-width: 100%;
+    margin: 0 0 0.35rem;
+    font-size: clamp(1.38rem, 5.8vw, 1.62rem);
+    line-height: 1.2;
+    text-align: left;
+  }
+
+  .home-feature--archive .home-feature__subtitle {
+    margin: 0 0 0.35rem;
+    text-align: left;
+  }
+
+  .home-feature--archive .home-feature__meta {
+    margin: 0 0 1rem;
+    font-size: 0.94rem;
+    text-align: left;
+  }
+
+  .home-feature--archive .home-feature__meta strong {
+    font-weight: inherit;
+    color: inherit;
+  }
+
+  .home-feature--archive + .subjects-band {
+    margin-top: 1.15rem;
   }
 
   .home-feature__grid {
