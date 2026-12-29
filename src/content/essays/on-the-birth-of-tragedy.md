@@ -13,11 +13,9 @@ coverImage: /images/Friedrich_Nietzsche-1872.jpg
 subjects:
   - philosophy
   - books
-  - review
-  - thoughts
 tags:
+  - "review "
   - "philosophy "
-  - books
 indexLetter: B
 indexTerm: the birth of tragedy
 featured: false
