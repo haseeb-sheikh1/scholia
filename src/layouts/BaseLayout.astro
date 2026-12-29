@@ -2,6 +2,7 @@
 import { SITE } from '../site.config';
 import '../styles/editorial.css';
 import Header from '../components/Header.astro';
+import SubscribeBand from '../components/SubscribeBand.astro';
 import Footer from '../components/Footer.astro';
 import SearchOverlay from '../components/SearchOverlay.astro';
 
@@ -9,12 +10,14 @@ interface Props {
   title?: string;
   description?: string;
   canonicalPath?: string;
+  showSubscribeBand?: boolean;
 }
 
 const {
   title = SITE.title,
   description = SITE.description,
   canonicalPath = Astro.url.pathname,
+  showSubscribeBand = true,
 } = Astro.props;
 
 const fullTitle = title === SITE.title ? title : `${title} — ${SITE.title}`;
@@ -54,6 +57,7 @@ const canonicalUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
     <main>
       <slot />
     </main>
+    {showSubscribeBand && <SubscribeBand />}
     <Footer />
     <SearchOverlay />
   </body>

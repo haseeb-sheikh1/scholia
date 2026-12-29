@@ -1,0 +1,75 @@
+---
+import { Image } from 'astro:assets';
+import subscribeWoodcut from '../assets/images/subscribe-woodcut.jpg';
+
+const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
+const widgetId = `sub-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<section
+  class="subscribe-band"
+  id="subscribe"
+  aria-labelledby={`${widgetId}-heading`}
+>
+  <div class="page-width">
+    <div
+      class="subscribe-card reminder-widget"
+      id={widgetId}
+      data-endpoint={endpoint}
+    >
+      <div class="subscribe-card__art" aria-hidden="true">
+        <Image src={subscribeWoodcut} alt="" width={190} />
+      </div>
+
+      <h2 id={`${widgetId}-heading`} class="subscribe-card__title">
+        Stay Updated
+      </h2>
+      <p class="subscribe-card__subtitle">
+        Get notified when a new essay, poem, or letter is published here.
+      </p>
+
+      <form class="subscribe-card__form reminder-form" data-form="subscribe" novalidate>
+        <div class="reminder-field">
+          <label for={`${widgetId}-email`} class="sr-only">Email address</label>
+          <input
+            id={`${widgetId}-email`}
+            name="email"
+            type="email"
+            required
+            maxlength="254"
+            placeholder="Email address"
+            autocomplete="email"
+          />
+        </div>
+
+        <div class="reminder-honeypot" aria-hidden="true">
+          <label for={`${widgetId}-hp`}>Website</label>
+          <input
+            id={`${widgetId}-hp`}
+            name="website_url"
+            type="text"
+            tabindex="-1"
+            autocomplete="off"
+          />
+        </div>
+
+        <button type="submit" class="pill-btn subscribe-card__submit">
+          Subscribe
+        </button>
+
+        <div
+          class="reminder-status"
+          data-status="subscribe"
+          hidden
+          role="status"
+          aria-live="polite"
+        ></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initEmailWidgets } from '../lib/emailWidgetClient';
+  initEmailWidgets();
+</script>
