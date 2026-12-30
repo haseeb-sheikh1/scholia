@@ -4,6 +4,7 @@ import type { ArchiveEntry } from '../lib/entries';
 import {
   formatEditorialDate,
   formatShortEditorialDate,
+  formatTermLabel,
   slugifyTerm,
 } from '../lib/entries';
 
@@ -66,7 +67,7 @@ const subtitle = item.entry.data.subtitle?.trim();
                 href={`/subjects/${slugifyTerm(subject)}`}
                 class={`subject-link--${(idx % 4) + 1}`}
               >
-                {subject.trim()}
+                {formatTermLabel(subject)}
               </a>
             ))
           }

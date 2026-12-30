@@ -23,15 +23,25 @@ const plates = await getAllArchivePlates();
     {
       plates.length > 0 ? (
         <div class="plates-grid">
-          {plates.map((plate) => (
+          {plates.map((plate, index) => (
             <figure class="plate-card">
-              <a href={plate.entryUrl} class="plate-card__frame">
+              <button
+                type="button"
+                class="plate-card__frame"
+                data-plate-trigger
+                data-plate-index={index}
+                data-plate-caption={plate.caption}
+                data-plate-entry-title={plate.entryTitle}
+                data-plate-entry-url={plate.entryUrl}
+                data-plate-entry-label={plate.entryLabel}
+                aria-label={`View ${plate.caption || plate.entryTitle} in full`}
+              >
                 {typeof plate.src === 'string' ? (
                   <img src={plate.src} alt={plate.alt} loading="lazy" />
                 ) : (
                   <Image src={plate.src} alt={plate.alt} loading="lazy" />
                 )}
-              </a>
+              </button>
               <figcaption class="plate-card__caption">
                 {plate.caption && (
                   <p class="plate-card__desc">{plate.caption}</p>
@@ -51,4 +61,163 @@ const plates = await getAllArchivePlates();
       )
     }
   </section>
+
+  <div
+    class="plate-lightbox"
+    id="plate-lightbox"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="plate-lightbox-title"
+    hidden
+  >
+    <button
+      type="button"
+      class="plate-lightbox__close"
+      id="plate-lightbox-close"
+      aria-label="Close gallery view"
+      title="Close (Esc)"
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      class="plate-lightbox__nav plate-lightbox__nav--prev"
+      id="plate-lightbox-prev"
+      aria-label="Previous plate"
+      title="Previous (←)"
+    >
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <line x1="19" y1="12" x2="5" y2="12" />
+        <polyline points="12 19 5 12 12 5" />
+      </svg>
+    </button>
+
+    <div class="plate-lightbox__stage">
+      <div class="plate-lightbox__frame">
+        <img id="plate-lightbox-img" src="" alt="" />
+      </div>
+
+      <div class="plate-lightbox__placard">
+        <div class="plate-lightbox__text">
+          <p class="plate-lightbox__caption" id="plate-lightbox-caption"></p>
+          <p class="plate-lightbox__meta">
+            <span id="plate-lightbox-label"></span>
+            <span id="plate-lightbox-title"></span>
+          </p>
+        </div>
+        <a href="/" class="plate-lightbox__cta" id="plate-lightbox-link">
+          Read in Essay →
+        </a>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="plate-lightbox__nav plate-lightbox__nav--next"
+      id="plate-lightbox-next"
+      aria-label="Next plate"
+      title="Next (→)"
+    >
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <line x1="5" y1="12" x2="19" y2="12" />
+        <polyline points="12 5 19 12 12 19" />
+      </svg>
+    </button>
+  </div>
 </BaseLayout>
+
+<script>
+  const triggers = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('[data-plate-trigger]'),
+  );
+  const lightbox = document.getElementById('plate-lightbox');
+  const closeBtn = document.getElementById('plate-lightbox-close');
+  const prevBtn = document.getElementById('plate-lightbox-prev') as HTMLButtonElement | null;
+  const nextBtn = document.getElementById('plate-lightbox-next') as HTMLButtonElement | null;
+  const imgEl = document.getElementById('plate-lightbox-img') as HTMLImageElement | null;
+  const captionEl = document.getElementById('plate-lightbox-caption');
+  const labelEl = document.getElementById('plate-lightbox-label');
+  const titleEl = document.getElementById('plate-lightbox-title');
+  const linkEl = document.getElementById('plate-lightbox-link') as HTMLAnchorElement | null;
+
+  let currentIndex = 0;
+  let lastTrigger: HTMLElement | null = null;
+
+  function renderSlide(index: number) {
+    if (!triggers.length || !imgEl) return;
+    currentIndex = (index + triggers.length) % triggers.length;
+    const btn = triggers[currentIndex];
+    const thumbImg = btn.querySelector('img');
+    const src = thumbImg?.currentSrc || thumbImg?.getAttribute('src') || '';
+    const alt = thumbImg?.getAttribute('alt') || '';
+    const caption = (btn.dataset.plateCaption || '').trim();
+    const entryTitle = (btn.dataset.plateEntryTitle || '').trim();
+    const entryUrl = btn.dataset.plateEntryUrl || '/';
+    const entryLabel = (btn.dataset.plateEntryLabel || 'Essay').trim();
+
+    imgEl.src = src;
+    imgEl.alt = alt || caption || entryTitle;
+
+    if (captionEl) {
+      captionEl.textContent = caption;
+      captionEl.hidden = !caption;
+    }
+    if (labelEl) {
+      labelEl.textContent = `In ${entryLabel}: `;
+    }
+    if (titleEl) {
+      titleEl.textContent = entryTitle;
+    }
+    if (linkEl) {
+      linkEl.href = entryUrl;
+      linkEl.textContent = `Read in ${entryLabel} →`;
+    }
+  }
+
+  function openLightbox(index: number, sourceBtn: HTMLElement) {
+    if (!lightbox) return;
+    lastTrigger = sourceBtn;
+    renderSlide(index);
+    lightbox.hidden = false;
+    document.body.style.overflow = 'hidden';
+    closeBtn?.focus();
+  }
+
+  function closeLightbox() {
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.hidden = true;
+    document.body.style.overflow = '';
+    lastTrigger?.focus();
+  }
+
+  triggers.forEach((btn, idx) => {
+    btn.addEventListener('click', () => openLightbox(idx, btn));
+  });
+
+  closeBtn?.addEventListener('click', closeLightbox);
+  prevBtn?.addEventListener('click', () => renderSlide(currentIndex - 1));
+  nextBtn?.addEventListener('click', () => renderSlide(currentIndex + 1));
+
+  lightbox?.addEventListener('click', (e) => {
+    if (e.target === lightbox) {
+      closeLightbox();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!lightbox || lightbox.hidden) return;
+    if (e.key === 'Escape') {
+      closeLightbox();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      renderSlide(currentIndex - 1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      renderSlide(currentIndex + 1);
+    }
+  });
+</script>

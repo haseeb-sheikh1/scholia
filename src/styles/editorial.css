@@ -1329,13 +1329,21 @@ a.double-ruled-label__text:hover {
 }
 
 .plate-card__frame {
+  appearance: none;
   display: block;
+  width: 100%;
   background: var(--color-mist);
   border: 1px solid var(--color-rule);
   padding: 12px;
-  margin-bottom: 12px;
+  margin: 0 0 12px;
   text-decoration: none;
   overflow: hidden;
+  cursor: zoom-in;
+  transition: border-color 0.2s ease;
+}
+
+.plate-card__frame:hover {
+  border-color: var(--color-rule-strong);
 }
 
 .plate-card__frame img {
@@ -1372,6 +1380,148 @@ a.double-ruled-label__text:hover {
   color: var(--color-navy);
   font-weight: 500;
   text-decoration-color: var(--color-cerulean);
+}
+
+/* Museum-Placard Lightbox for /plates */
+.plate-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(35, 31, 31, 0.95);
+  backdrop-filter: blur(4px);
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  justify-items: center;
+  padding: 28px 20px;
+  color: #f4f1ea;
+}
+
+.plate-lightbox__close {
+  position: fixed;
+  top: 18px;
+  right: 20px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 241, 234, 0.25);
+  background: rgba(35, 31, 31, 0.72);
+  color: #f4f1ea;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.plate-lightbox__close:hover {
+  border-color: rgba(244, 241, 234, 0.65);
+  background: rgba(244, 241, 234, 0.1);
+}
+
+.plate-lightbox__nav {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 241, 234, 0.2);
+  background: rgba(35, 31, 31, 0.5);
+  color: #f4f1ea;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.plate-lightbox__nav:hover {
+  border-color: rgba(244, 241, 234, 0.6);
+  background: rgba(244, 241, 234, 0.12);
+}
+
+.plate-lightbox__nav--prev {
+  grid-column: 1;
+}
+
+.plate-lightbox__nav--next {
+  grid-column: 3;
+}
+
+.plate-lightbox__stage {
+  grid-column: 2;
+  max-width: min(980px, 100%);
+  max-height: calc(100vh - 56px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.plate-lightbox__frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 70vh;
+}
+
+.plate-lightbox__frame img {
+  max-width: 100%;
+  max-height: 70vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.45);
+}
+
+.plate-lightbox__placard {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(244, 241, 234, 0.18);
+}
+
+.plate-lightbox__text {
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.plate-lightbox__caption {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  line-height: 1.48;
+  color: #f4f1ea;
+  margin: 0 0 6px;
+}
+
+.plate-lightbox__meta {
+  font-family: var(--font-meta);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: rgba(244, 241, 234, 0.72);
+  margin: 0;
+}
+
+.plate-lightbox__cta {
+  flex-shrink: 0;
+  font-family: var(--font-meta);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: #f4f1ea;
+  border-bottom: 1px solid rgba(244, 241, 234, 0.45);
+  padding-bottom: 2px;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.plate-lightbox__cta:hover {
+  color: #ffffff;
+  border-bottom-color: #ffffff;
 }
 
 /* Archive 2-column top row (Featured + Editorial Subscribe Card) */
@@ -1900,6 +2050,15 @@ a.subject-link--4 {
   max-width: 58ch;
 }
 
+.essay-header--poem .essay-header__deck {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.2rem;
+  line-height: 1.62;
+  max-width: 46ch;
+  white-space: pre-line;
+}
+
 .essay-header__meta {
   font-family: var(--font-meta);
   font-size: 0.75rem;
@@ -2038,6 +2197,69 @@ a.subject-link--4 {
 
 .essay-prose > p > img:only-child {
   margin: 0 auto;
+}
+
+/* ==========================================================================
+   Dedicated Chapbook Verse Setting (.essay-prose--poem) & Triad End-Mark
+   ========================================================================== */
+
+.essay-prose--poem > p:not(:has(> img:only-child)) {
+  max-width: 31rem;
+  width: 100%;
+  margin: 1.85em auto;
+  padding-left: 1.25rem;
+  font-family: var(--font-serif);
+  font-size: 1.22rem;
+  line-height: 1.9;
+  color: var(--color-ink);
+}
+
+.essay-prose--poem > blockquote {
+  max-width: 31rem;
+  width: 100%;
+  margin: 1.85em auto;
+  padding: 0 0 0 1.25rem;
+  border-left: 0;
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-size: 1.22rem;
+  line-height: 1.9;
+  color: var(--color-ink);
+}
+
+.essay-prose--poem > blockquote p {
+  margin: 0 0 1.55em;
+  white-space: pre-line;
+}
+
+.essay-prose--poem > blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.essay-endmark {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  margin: 2.8rem auto 0.6rem;
+  color: var(--color-ink-muted);
+}
+
+.essay-endmark__rule {
+  display: block;
+  width: 2.5rem;
+  height: 1px;
+  background: var(--color-rule-strong);
+}
+
+.essay-endmark__glyph {
+  display: block;
+  flex-shrink: 0;
+}
+
+.essay-endmark__blossom {
+  color: var(--color-navy);
 }
 
 /* ==========================================================================
@@ -3513,6 +3735,51 @@ a[data-footnote-backref] {
     padding: 0.15em 0 0.15em 1.2rem;
     font-size: 1.0625rem;
     line-height: 1.72;
+  }
+
+  .essay-prose--poem > p:not(:has(> img:only-child)),
+  .essay-prose--poem > blockquote {
+    max-width: 100%;
+    margin: 1.5em auto;
+    padding: 0 0 0 0.65rem;
+    border-left: 0;
+    font-size: 1.1rem;
+    line-height: 1.84;
+  }
+
+  .essay-prose--poem > blockquote p {
+    margin: 0 0 1.35em;
+  }
+
+  .plate-lightbox {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 60px 16px 24px;
+    align-content: center;
+  }
+
+  .plate-lightbox__stage {
+    grid-column: 1;
+    max-height: calc(100vh - 132px);
+  }
+
+  .plate-lightbox__frame,
+  .plate-lightbox__frame img {
+    max-height: 54vh;
+  }
+
+  .plate-lightbox__nav {
+    position: fixed;
+    bottom: 18px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .plate-lightbox__nav--prev {
+    left: 20px;
+  }
+
+  .plate-lightbox__nav--next {
+    right: 20px;
   }
 
   .meta-row {

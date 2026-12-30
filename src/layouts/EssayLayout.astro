@@ -5,6 +5,7 @@ import RelatedGrid from '../components/RelatedGrid.astro';
 import { SITE } from '../site.config';
 import {
   formatEditorialDate,
+  formatTermLabel,
   slugifyTerm,
   type ArchiveEntry,
   type TermCount,
@@ -63,15 +64,17 @@ const {
   canonicalPath,
 } = Astro.props;
 
-const categoryLabel = kind === 'essays' ? 'Essays' : 'Notes';
+const isPoem = kind === 'notes';
+const categoryLabel = kind === 'essays' ? 'Essays' : 'Poems';
 const categoryHref = kind === 'essays' ? '/essays' : '/notes';
+const cleanSubtitle = subtitle?.trim();
 const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
 ---
 
 <BaseLayout title={title} description={deck} canonicalPath={canonicalPath}>
   <article class="essay-article" data-pagefind-body>
     <div class="editorial-grid">
-      <header class="essay-header">
+      <header class={`essay-header${isPoem ? ' essay-header--poem' : ''}`}>
         <div class="double-ruled-label">
           <a
             href={categoryHref}
@@ -82,7 +85,7 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
           </a>
         </div>
         <h1 class="essay-header__title">{title}</h1>
-        {subtitle && <p class="essay-header__subtitle">{subtitle}</p>}
+        {cleanSubtitle && <p class="essay-header__subtitle">{cleanSubtitle}</p>}
         <p class="essay-header__byline">By {author}</p>
         <p class="essay-header__deck">{deck}</p>
         <div class="essay-header__meta">
@@ -93,8 +96,38 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
         </div>
       </header>
 
-      <div class="essay-prose">
+      <div class={`essay-prose ${isPoem ? 'essay-prose--poem' : 'essay-prose--essay'}`}>
         <slot />
+      </div>
+
+      <div class="essay-endmark" aria-hidden="true" data-pagefind-ignore>
+        <span class="essay-endmark__rule"></span>
+        <svg
+          class="essay-endmark__glyph"
+          width="66"
+          height="18"
+          viewBox="0 0 66 18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.25"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <!-- nib (a man) -->
+          <path d="M8 14L11 4.5L14 14L11 12.2Z" />
+          <line x1="11" y1="8.5" x2="11" y2="12.2" />
+          <!-- wildflower (a flower) -->
+          <g class="essay-endmark__blossom">
+            <circle cx="33" cy="9" r="1.4" fill="currentColor" stroke="none" />
+            <path d="M33 4.2C34.2 5.6 34.2 7.2 33 8C31.8 7.2 31.8 5.6 33 4.2Z" />
+            <path d="M33 13.8C34.2 12.4 34.2 10.8 33 10C31.8 10.8 31.8 12.4 33 13.8Z" />
+            <path d="M28.2 9C29.6 7.8 31.2 7.8 32 9C31.2 10.2 29.6 10.2 28.2 9Z" />
+            <path d="M37.8 9C36.4 7.8 34.8 7.8 34 9C34.8 10.2 36.4 10.2 37.8 9Z" />
+          </g>
+          <!-- crescent (a dream) -->
+          <path d="M56.5 4.4A5 5 0 1 0 58 13.2A4.2 4.2 0 1 1 56.5 4.4Z" />
+        </svg>
+        <span class="essay-endmark__rule"></span>
       </div>
 
       <footer class="essay-meta-footer" data-pagefind-ignore>
@@ -117,7 +150,7 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
                         href={`/subjects/${slug}`}
                         class={`meta-inline-link subject-link--${(idx % 4) + 1}`}
                       >
-                        {subject}
+                        {formatTermLabel(subject)}
                         {count !== undefined && (
                           <span class="meta-chip__count">({count})</span>
                         )}
@@ -144,7 +177,7 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
                         href={`/tags/${slug}`}
                         class="meta-inline-link meta-inline-link--muted"
                       >
-                        {tag}
+                        {formatTermLabel(tag)}
                         {count !== undefined && (
                           <span class="meta-chip__count">({count})</span>
                         )}

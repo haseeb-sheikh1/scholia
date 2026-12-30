@@ -5,7 +5,13 @@ export type EssayEntry = CollectionEntry<'essays'>;
 export type NoteEntry = CollectionEntry<'notes'>;
 export type ArchiveEntry =
   | { kind: 'essays'; label: 'Essay'; entry: EssayEntry; url: string }
-  | { kind: 'notes'; label: 'Note'; entry: NoteEntry; url: string };
+  | { kind: 'notes'; label: 'Poem'; entry: NoteEntry; url: string };
+
+export function formatTermLabel(raw: string): string {
+  const cleaned = raw.replace(/\s+/g, ' ').trim();
+  if (!cleaned) return '';
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
 
 export function slugifyTerm(value: string): string {
   return value
@@ -61,7 +67,7 @@ export async function getAllArchiveEntries(): Promise<ArchiveEntry[]> {
     })),
     ...notes.map((entry) => ({
       kind: 'notes' as const,
-      label: 'Note' as const,
+      label: 'Poem' as const,
       entry,
       url: `/notes/${entry.id}`,
     })),
@@ -199,7 +205,7 @@ export function buildTaxonomyCounts(
       if (existing) {
         existing.count += 1;
       } else {
-        counts.set(slug, { name: raw, slug, count: 1 });
+        counts.set(slug, { name: formatTermLabel(raw), slug, count: 1 });
       }
     }
   }
@@ -245,7 +251,7 @@ export interface ArchivePlate {
   caption: string;
   entryTitle: string;
   entryUrl: string;
-  entryLabel: 'Essay' | 'Note';
+  entryLabel: 'Essay' | 'Poem';
 }
 
 const INLINE_IMAGE_RE =

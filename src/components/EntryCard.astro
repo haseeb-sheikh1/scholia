@@ -4,6 +4,7 @@ import type { ArchiveEntry } from '../lib/entries';
 import {
   formatEditorialDate,
   formatShortEditorialDate,
+  formatTermLabel,
   slugifyTerm,
 } from '../lib/entries';
 
@@ -53,7 +54,7 @@ const { title, author, publishedAt, deck, coverImage, coverAlt, subjects } =
             href={`/subjects/${slugifyTerm(subject)}`}
             class={`entry-card__subj subject-link--${(idx % 4) + 1}`}
           >
-            {subject.trim()}
+            {formatTermLabel(subject)}
           </a>
         ))
       }

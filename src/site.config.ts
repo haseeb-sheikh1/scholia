@@ -10,7 +10,7 @@ export const SITE = {
   supportLabel: 'Subscribe',
   navLinks: [
     { label: 'Essays', href: '/essays' },
-    { label: 'Notes', href: '/notes' },
+    { label: 'Poems', href: '/notes' },
     { label: 'Subjects', href: '/subjects' },
     { label: 'Tags', href: '/tags' },
     { label: 'Index', href: '/archive-index' },

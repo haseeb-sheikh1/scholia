@@ -86,8 +86,8 @@ function gridClassFor(count: number) {
     remainingNotes.length > 0 && (
       <section class="section-band page-width">
         <div class="section-band__header">
-          <h2 class="section-band__title">Notes &amp; Poems</h2>
-          <a href="/notes" class="section-band__more">All Notes →</a>
+          <h2 class="section-band__title">Recent Poems</h2>
+          <a href="/notes" class="section-band__more">All Poems →</a>
         </div>
         <div class={gridClassFor(remainingNotes.length)}>
           {remainingNotes.slice(0, 4).map((item) => <EntryCard item={item} />)}
