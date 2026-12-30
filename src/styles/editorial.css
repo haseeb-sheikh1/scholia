@@ -1681,6 +1681,188 @@ a.subject-link--4 {
   margin: 0 0 12px;
 }
 
+.essay-header__title--poetic {
+  font-size: clamp(1.95rem, 3.5vw, 2.7rem);
+  line-height: 1.22;
+}
+
+/* ==========================================================================
+   Contemplative Triad Triptych (a man · a flower · a dream)
+   ========================================================================== */
+
+.triad-triptych {
+  grid-column: 1 / 4;
+  max-width: 920px;
+  width: 100%;
+  justify-self: center;
+  margin: 0 0 2.8rem;
+  padding-bottom: 2.2rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.triad-triptych__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.2rem;
+  align-items: start;
+}
+
+.triad-card {
+  --triad-accent: var(--subj-1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.triad-card--1 {
+  --triad-accent: var(--subj-1);
+}
+
+.triad-card--2 {
+  --triad-accent: var(--subj-2);
+}
+
+.triad-card--3 {
+  --triad-accent: var(--subj-3);
+}
+
+.triad-card__trigger {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.triad-card__trigger:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.triad-card__trigger:focus-visible {
+  outline: 2px solid var(--triad-accent);
+  outline-offset: 8px;
+  border-radius: 6px;
+}
+
+.triad-card__medallion {
+  width: 148px;
+  height: 148px;
+  margin: 0 auto 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.3s ease;
+}
+
+.triad-card__medallion img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.triad-card.is-open .triad-card__medallion {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.triad-card__title {
+  font-family: var(--font-heading);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.55rem;
+  line-height: 1.2;
+  color: var(--color-ink);
+  margin: 0 0 0.35rem;
+  transition: color 0.2s ease;
+}
+
+.triad-card.is-open .triad-card__title {
+  color: var(--triad-accent);
+}
+
+.triad-card__tagline {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  line-height: 1.48;
+  color: var(--color-ink-muted);
+  max-width: 24ch;
+  margin: 0;
+}
+
+.triad-card__whisper {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: grid-template-rows 0.28s ease, opacity 0.24s ease, margin-top 0.28s ease;
+  margin-top: 0;
+}
+
+.triad-card.is-open .triad-card__whisper {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
+  margin-top: 0.9rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .triad-card:not(.is-dismissed):hover .triad-card__medallion {
+    transform: translateY(-2px) scale(1.03);
+  }
+
+  .triad-card:not(.is-dismissed):hover .triad-card__title {
+    color: var(--triad-accent);
+  }
+
+  .triad-card:not(.is-dismissed):hover .triad-card__whisper {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    pointer-events: auto;
+    margin-top: 0.9rem;
+  }
+}
+
+.triad-card__whisper-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.triad-card__quote {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.96rem;
+  line-height: 1.52;
+  color: var(--color-ink);
+  padding-top: 0.78rem;
+  border-top: 1px solid var(--color-rule);
+  margin: 0 0 0.55rem;
+}
+
+.triad-card__link {
+  display: inline-block;
+  font-family: var(--font-meta);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--triad-accent);
+}
+
+.triad-card__link:hover {
+  text-decoration: underline;
+}
+
 .essay-header__subtitle {
   font-family: var(--font-serif);
   font-weight: 400;
@@ -2807,6 +2989,7 @@ a[data-footnote-backref] {
 
   .editorial-grid > *,
   .essay-prose > *,
+  .triad-triptych,
   .editorial-figure--normal,
   .editorial-figure--wide,
   .editorial-figure--full,
@@ -3261,6 +3444,31 @@ a[data-footnote-backref] {
   .essay-header__title {
     font-size: clamp(2.15rem, 8.8vw, 2.5rem);
     line-height: 1.18;
+  }
+
+  .essay-header__title--poetic {
+    font-size: clamp(1.75rem, 7.2vw, 2.15rem);
+    line-height: 1.24;
+  }
+
+  .triad-triptych {
+    margin: 0 0 2.1rem;
+    padding-bottom: 1.8rem;
+  }
+
+  .triad-triptych__grid {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .triad-card__medallion {
+    width: 132px;
+    height: 132px;
+    margin-bottom: 0.7rem;
+  }
+
+  .triad-card__title {
+    font-size: 1.5rem;
   }
 
   .essay-header__deck {

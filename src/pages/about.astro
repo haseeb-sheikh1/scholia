@@ -1,6 +1,47 @@
 ---
+import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../site.config';
+import medallionMan from '../assets/images/medallion-man.jpg';
+import medallionFlower from '../assets/images/medallion-flower.jpg';
+import medallionDream from '../assets/images/medallion-dream.jpg';
+
+const triad = [
+  {
+    key: 'man',
+    title: 'a man',
+    tagline: 'who observes, writes, and remains.',
+    quote:
+      '“a man who observes, a man who writes, a man who paints, a man who dreams, but a man nonetheless.”',
+    href: '/essays',
+    linkLabel: 'Essays',
+    image: medallionMan,
+    alt: 'Woodcut medallion of a man in profile beside a quill',
+    accentClass: 'triad-card--1',
+  },
+  {
+    key: 'flower',
+    title: 'a flower',
+    tagline: 'what grows in the hearts, souls and writings.',
+    quote: '“more alive than the fabled writer of flowers himself.”',
+    href: '/notes',
+    linkLabel: 'Poems',
+    image: medallionFlower,
+    alt: 'Botanical woodcut medallion of a blooming wildflower',
+    accentClass: 'triad-card--2',
+  },
+  {
+    key: 'dream',
+    title: 'a dream',
+    tagline: 'where every thought begins.',
+    quote: '“am I a man or a dream, or perhaps, something in between!”',
+    href: '/plates',
+    linkLabel: 'Plate Cabinet',
+    image: medallionDream,
+    alt: 'Woodcut medallion of a crescent moon among clouds and stars',
+    accentClass: 'triad-card--3',
+  },
+];
 ---
 
 <BaseLayout
@@ -18,6 +59,38 @@ import { SITE } from '../site.config';
           Essays, poems, and reading notes by a writer of flowers.
         </p>
       </header>
+
+      <section class="triad-triptych" aria-label="a man, a flower, a dream">
+        <div class="triad-triptych__grid">
+          {
+            triad.map((item) => (
+              <article class={`triad-card ${item.accentClass}`}>
+                <button
+                  type="button"
+                  class="triad-card__trigger"
+                  aria-expanded="false"
+                  aria-controls={`triad-whisper-${item.key}`}
+                >
+                  <div class="triad-card__medallion">
+                    <Image src={item.image} alt={item.alt} width={240} />
+                  </div>
+                  <h2 class="triad-card__title">{item.title}</h2>
+                  <p class="triad-card__tagline">{item.tagline}</p>
+                </button>
+
+                <div class="triad-card__whisper" id={`triad-whisper-${item.key}`}>
+                  <div class="triad-card__whisper-inner">
+                    <p class="triad-card__quote">{item.quote}</p>
+                    <a href={item.href} class="triad-card__link">
+                      {item.linkLabel} →
+                    </a>
+                  </div>
+                </div>
+              </article>
+            ))
+          }
+        </div>
+      </section>
 
       <div class="essay-prose">
         <p>
@@ -49,3 +122,43 @@ import { SITE } from '../site.config';
     </div>
   </article>
 </BaseLayout>
+
+<script>
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('.triad-card'));
+
+  function closeOtherCards(activeCard: HTMLElement | null) {
+    cards.forEach((other) => {
+      if (other !== activeCard) {
+        other.classList.remove('is-open', 'is-dismissed');
+        other.querySelector('.triad-card__trigger')?.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  cards.forEach((card) => {
+    const trigger = card.querySelector<HTMLButtonElement>('.triad-card__trigger');
+    if (!trigger) return;
+
+    trigger.addEventListener('click', (e) => {
+      const nextState = !card.classList.contains('is-open');
+      closeOtherCards(card);
+      card.classList.toggle('is-open', nextState);
+      card.classList.toggle('is-dismissed', !nextState);
+      trigger.setAttribute('aria-expanded', String(nextState));
+      if (e.detail > 0) {
+        trigger.blur();
+      }
+    });
+
+    card.addEventListener('mouseleave', () => {
+      card.classList.remove('is-dismissed');
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as Node | null;
+    if (target && !cards.some((card) => card.contains(target))) {
+      closeOtherCards(null);
+    }
+  });
+</script>
