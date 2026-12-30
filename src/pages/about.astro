@@ -2,9 +2,9 @@
 import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE } from '../site.config';
-import medallionMan from '../assets/images/medallion-man.jpg';
-import medallionFlower from '../assets/images/medallion-flower.jpg';
-import medallionDream from '../assets/images/medallion-dream.jpg';
+import medallionMan from '../assets/images/medallion-man.png';
+import medallionFlower from '../assets/images/medallion-flower.png';
+import medallionDream from '../assets/images/medallion-dream.png';
 
 const triad = [
   {
@@ -50,14 +50,11 @@ const triad = [
 >
   <article class="essay-article">
     <div class="editorial-grid">
-      <header class="essay-header">
+      <header class="essay-header essay-header--about">
         <div class="double-ruled-label">
           <span class="double-ruled-label__text">About</span>
         </div>
         <h1 class="essay-header__title">About {SITE.title}</h1>
-        <p class="essay-header__deck">
-          Essays, poems, and reading notes by a writer of flowers.
-        </p>
       </header>
 
       <section class="triad-triptych" aria-label="a man, a flower, a dream">
