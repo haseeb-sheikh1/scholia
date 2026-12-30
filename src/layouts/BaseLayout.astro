@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import { SITE } from '../site.config';
 import '../styles/editorial.css';
 import Header from '../components/Header.astro';
@@ -22,6 +23,26 @@ const {
 
 const fullTitle = title === SITE.title ? title : `${title} — ${SITE.title}`;
 const canonicalUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
+
+const editorialPageAnim = {
+  old: {
+    name: 'editorialOut',
+    duration: '0.16s',
+    easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    fillMode: 'both',
+  },
+  new: {
+    name: 'editorialIn',
+    duration: '0.32s',
+    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    fillMode: 'both',
+  },
+};
+
+const editorialTransition = {
+  forwards: editorialPageAnim,
+  backwards: editorialPageAnim,
+};
 ---
 
 <!doctype html>
@@ -51,14 +72,134 @@ const canonicalUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
       href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:ital,opsz,wght@0,9..40,400..600;1,9..40,400..500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..600&display=swap"
       rel="stylesheet"
     />
+    <ClientRouter />
+    <script is:inline>
+      document.documentElement.classList.add('js-motion');
+    </script>
   </head>
   <body>
+    <div class="nav-progress" id="nav-progress" aria-hidden="true"></div>
     <Header />
-    <main>
+    <main transition:animate={editorialTransition}>
       <slot />
     </main>
     {showSubscribeBand && <SubscribeBand />}
     <Footer />
     <SearchOverlay />
+
+    <script>
+      let revealObserver: IntersectionObserver | null = null;
+      let progressTimer: ReturnType<typeof setTimeout> | undefined;
+
+      function initScrollReveals() {
+        if (revealObserver) {
+          revealObserver.disconnect();
+          revealObserver = null;
+        }
+
+        const targets = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            [
+              '.gallery-promo',
+              '.section-band',
+              '.plate-cabinet-section',
+              '.subject-explorer',
+              '.subscribe-band',
+              '.card-grid-3 > .entry-card',
+              '.card-grid-4 > .entry-card',
+              '.card-grid-2 > .entry-card',
+              '.plates-grid > .plate-card',
+              '.essay-endmark',
+              '.author-box',
+              '.related-grid',
+              '.az-group',
+              '.triad-card',
+            ].join(', '),
+          ),
+        );
+
+        if (!targets.length) return;
+
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reducedMotion || typeof IntersectionObserver === 'undefined') {
+          targets.forEach((el) => el.classList.add('is-revealed'));
+          return;
+        }
+
+        // Apply subtle stagger within card grids
+        document
+          .querySelectorAll<HTMLElement>('.card-grid-3, .card-grid-4, .card-grid-2, .plates-grid, .triad-triptych__grid')
+          .forEach((grid) => {
+            const cols = grid.classList.contains('card-grid-4')
+              ? 4
+              : grid.classList.contains('card-grid-2')
+                ? 2
+                : 3;
+            Array.from(grid.children).forEach((child, idx) => {
+              (child as HTMLElement).style.setProperty(
+                '--reveal-delay',
+                `${(idx % cols) * 55}ms`,
+              );
+            });
+          });
+
+        const cutoff = window.innerHeight * 0.95;
+        const deferred: HTMLElement[] = [];
+
+        targets.forEach((el) => {
+          el.classList.add('reveal-item');
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= cutoff) {
+            el.classList.add('is-revealed');
+          } else {
+            deferred.push(el);
+          }
+        });
+
+        if (!deferred.length) return;
+
+        revealObserver = new IntersectionObserver(
+          (entries, obs) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-revealed');
+                obs.unobserve(entry.target);
+              }
+            });
+          },
+          {
+            threshold: 0.06,
+            rootMargin: '0px 0px -36px 0px',
+          },
+        );
+
+        deferred.forEach((el) => revealObserver?.observe(el));
+      }
+
+      document.addEventListener('astro:before-preparation', () => {
+        clearTimeout(progressTimer);
+        const bar = document.getElementById('nav-progress');
+        if (!bar) return;
+        bar.classList.remove('is-done');
+        bar.classList.add('is-loading');
+      });
+
+      document.addEventListener('astro:before-swap', () => {
+        document.body.style.overflow = '';
+        const bar = document.getElementById('nav-progress');
+        if (bar) {
+          bar.classList.remove('is-loading');
+          bar.classList.add('is-done');
+          progressTimer = setTimeout(() => {
+            bar.classList.remove('is-done');
+          }, 260);
+        }
+      });
+
+      document.addEventListener('astro:page-load', () => {
+        document.documentElement.classList.add('js-motion');
+        initScrollReveals();
+      });
+    </script>
   </body>
 </html>

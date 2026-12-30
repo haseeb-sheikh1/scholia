@@ -32,6 +32,9 @@ const remainingEssays = allEntries.filter(
 const remainingNotes = allEntries.filter(
   (item) => item.kind === 'notes' && item.url !== featured?.url,
 );
+const remainingLetters = allEntries.filter(
+  (item) => item.kind === 'letters' && item.url !== featured?.url,
+);
 const subjectCards = buildSubjectCards(allEntries);
 
 function gridClassFor(count: number) {
@@ -91,6 +94,20 @@ function gridClassFor(count: number) {
         </div>
         <div class={gridClassFor(remainingNotes.length)}>
           {remainingNotes.slice(0, 4).map((item) => <EntryCard item={item} />)}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    remainingLetters.length > 0 && (
+      <section class="section-band page-width">
+        <div class="section-band__header">
+          <h2 class="section-band__title">Recent Letters</h2>
+          <a href="/letters" class="section-band__more">All Letters →</a>
+        </div>
+        <div class={gridClassFor(remainingLetters.length)}>
+          {remainingLetters.slice(0, 4).map((item) => <EntryCard item={item} />)}
         </div>
       </section>
     )

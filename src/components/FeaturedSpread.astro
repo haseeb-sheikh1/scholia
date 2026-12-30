@@ -37,7 +37,13 @@ const subtitle = item.entry.data.subtitle?.trim();
       {
         showKicker && (
           <a
-            href={item.kind === 'essays' ? '/essays' : '/notes'}
+            href={
+              item.kind === 'essays'
+                ? '/essays'
+                : item.kind === 'letters'
+                  ? '/letters'
+                  : '/notes'
+            }
             class="home-feature__kicker"
           >
             Featured {featuredLabel}

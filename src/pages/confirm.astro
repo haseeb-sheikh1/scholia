@@ -90,103 +90,111 @@ const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
     },
   };
 
-  const widget = document.getElementById('confirm-widget');
-  const headingEl = document.getElementById('confirm-heading');
-  const descEl = document.getElementById('confirm-desc');
-  const detailEl = document.getElementById('confirm-detail');
-  const confirmBtn = document.getElementById('confirm-btn') as HTMLButtonElement | null;
-  const statusEl = document.getElementById('confirm-status');
+  function initConfirmPage() {
+    const widget = document.getElementById('confirm-widget');
+    if (!widget || widget.dataset.bound === 'true') return;
+    widget.dataset.bound = 'true';
 
-  const params = new URLSearchParams(window.location.search);
-  const op = (params.get('op') || params.get('action') || '').trim().toLowerCase();
-  const token = (params.get('token') || '').trim();
-  const endpoint = (widget?.dataset.endpoint || '').trim();
+    const headingEl = document.getElementById('confirm-heading');
+    const descEl = document.getElementById('confirm-desc');
+    const detailEl = document.getElementById('confirm-detail');
+    const confirmBtn = document.getElementById('confirm-btn') as HTMLButtonElement | null;
+    const statusEl = document.getElementById('confirm-status');
 
-  const uuidValid =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-      token,
-    );
-  const copy = ACTION_COPY[op];
+    const params = new URLSearchParams(window.location.search);
+    const op = (params.get('op') || params.get('action') || '').trim().toLowerCase();
+    const token = (params.get('token') || '').trim();
+    const endpoint = (widget.dataset.endpoint || '').trim();
 
-  function setStatus(kind: 'success' | 'error' | 'info', msg: string) {
-    if (!statusEl) return;
-    statusEl.className = `reminder-status reminder-status--${kind}`;
-    statusEl.textContent = msg;
-    statusEl.hidden = false;
-  }
+    const uuidValid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        token,
+      );
+    const copy = ACTION_COPY[op];
 
-  if (!copy || !uuidValid) {
-    if (headingEl) headingEl.textContent = 'Confirmation link unavailable';
-    if (descEl) descEl.textContent = 'This link is incomplete or no longer valid.';
-    if (detailEl) detailEl.textContent = 'Please check the email link or submit a new request on Scholia.';
-    if (confirmBtn) confirmBtn.hidden = true;
-  } else {
-    if (headingEl) headingEl.textContent = copy.heading;
-    if (descEl) descEl.textContent = copy.desc;
-    if (detailEl) detailEl.textContent = copy.detail;
-    if (confirmBtn) confirmBtn.textContent = copy.button;
+    function setStatus(kind: 'success' | 'error' | 'info', msg: string) {
+      if (!statusEl) return;
+      statusEl.className = `reminder-status reminder-status--${kind}`;
+      statusEl.textContent = msg;
+      statusEl.hidden = false;
+    }
 
-    confirmBtn?.addEventListener('click', async () => {
-      if (!endpoint) {
-        setStatus('error', 'Confirmation is temporarily unavailable. Please try again later.');
-        return;
-      }
+    if (!copy || !uuidValid) {
+      if (headingEl) headingEl.textContent = 'Confirmation link unavailable';
+      if (descEl) descEl.textContent = 'This link is incomplete or no longer valid.';
+      if (detailEl) detailEl.textContent = 'Please check the email link or submit a new request on Scholia.';
+      if (confirmBtn) confirmBtn.hidden = true;
+    } else {
+      if (headingEl) headingEl.textContent = copy.heading;
+      if (descEl) descEl.textContent = copy.desc;
+      if (detailEl) detailEl.textContent = copy.detail;
+      if (confirmBtn) confirmBtn.textContent = copy.button;
 
-      confirmBtn.disabled = true;
-      setStatus('info', 'Confirming your request…');
-
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          credentials: 'omit',
-          headers: {
-            'Content-Type': 'text/plain;charset=utf-8',
-          },
-          body: JSON.stringify({
-            action: 'confirm',
-            op,
-            token,
-          }),
-          redirect: 'follow',
-        });
-
-        const text = await res.text();
-        let result: {
-          ok?: boolean;
-          heading?: string;
-          message?: string;
-          error?: string;
-        } = {};
-        try {
-          result = JSON.parse(text);
-        } catch {
-          result = {
-            ok: false,
-            error: 'We could not process your confirmation just now. Please try again shortly.',
-          };
+      confirmBtn?.addEventListener('click', async () => {
+        if (!endpoint) {
+          setStatus('error', 'Confirmation is temporarily unavailable. Please try again later.');
+          return;
         }
 
-        if (res.ok && result.ok !== false) {
-          if (headingEl && result.heading) headingEl.textContent = result.heading;
-          setStatus(
-            'success',
-            result.message || 'Your request has been confirmed.',
-          );
-          confirmBtn.hidden = true;
-        } else {
+        confirmBtn.disabled = true;
+        setStatus('info', 'Confirming your request…');
+
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            credentials: 'omit',
+            headers: {
+              'Content-Type': 'text/plain;charset=utf-8',
+            },
+            body: JSON.stringify({
+              action: 'confirm',
+              op,
+              token,
+            }),
+            redirect: 'follow',
+          });
+
+          const text = await res.text();
+          let result: {
+            ok?: boolean;
+            heading?: string;
+            message?: string;
+            error?: string;
+          } = {};
+          try {
+            result = JSON.parse(text);
+          } catch {
+            result = {
+              ok: false,
+              error: 'We could not process your confirmation just now. Please try again shortly.',
+            };
+          }
+
+          if (res.ok && result.ok !== false) {
+            if (headingEl && result.heading) headingEl.textContent = result.heading;
+            setStatus(
+              'success',
+              result.message || 'Your request has been confirmed.',
+            );
+            confirmBtn.hidden = true;
+          } else {
+            setStatus(
+              'error',
+              result.error || 'We could not complete your request. The link may have expired.',
+            );
+            confirmBtn.disabled = false;
+          }
+        } catch {
           setStatus(
             'error',
-            result.error || 'We could not complete your request. The link may have expired.',
+            'We could not reach the confirmation service. Please check your connection and try again.',
           );
           confirmBtn.disabled = false;
         }
-      } catch {
-        setStatus(
-          'error',
-          'We could not reach the confirmation service. Please check your connection and try again.',
-        );
-        confirmBtn.disabled = false;
-      }
-    });
+      });
+    }
   }
+
+  document.addEventListener('astro:page-load', initConfirmPage);
+  initConfirmPage();
 </script>

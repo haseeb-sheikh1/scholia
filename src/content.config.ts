@@ -73,4 +73,9 @@ const notes = defineCollection({
   schema: entrySchema,
 });
 
-export const collections = { essays, notes };
+const letters = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/letters' }),
+  schema: entrySchema,
+});
+
+export const collections = { essays, notes, letters };

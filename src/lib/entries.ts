@@ -3,9 +3,11 @@ import type { ImageMetadata } from 'astro';
 
 export type EssayEntry = CollectionEntry<'essays'>;
 export type NoteEntry = CollectionEntry<'notes'>;
+export type LetterEntry = CollectionEntry<'letters'>;
 export type ArchiveEntry =
   | { kind: 'essays'; label: 'Essay'; entry: EssayEntry; url: string }
-  | { kind: 'notes'; label: 'Poem'; entry: NoteEntry; url: string };
+  | { kind: 'notes'; label: 'Poem'; entry: NoteEntry; url: string }
+  | { kind: 'letters'; label: 'Letter'; entry: LetterEntry; url: string };
 
 export function formatTermLabel(raw: string): string {
   const cleaned = raw.replace(/\s+/g, ' ').trim();
@@ -52,10 +54,18 @@ export async function getPublishedNotes(): Promise<NoteEntry[]> {
   );
 }
 
+export async function getPublishedLetters(): Promise<LetterEntry[]> {
+  const items = await getCollection('letters', ({ data }) => !data.draft);
+  return items.sort(
+    (a, b) => b.data.publishedAt.getTime() - a.data.publishedAt.getTime(),
+  );
+}
+
 export async function getAllArchiveEntries(): Promise<ArchiveEntry[]> {
-  const [essays, notes] = await Promise.all([
+  const [essays, notes, letters] = await Promise.all([
     getPublishedEssays(),
     getPublishedNotes(),
+    getPublishedLetters(),
   ]);
 
   const combined: ArchiveEntry[] = [
@@ -70,6 +80,12 @@ export async function getAllArchiveEntries(): Promise<ArchiveEntry[]> {
       label: 'Poem' as const,
       entry,
       url: `/notes/${entry.id}`,
+    })),
+    ...letters.map((entry) => ({
+      kind: 'letters' as const,
+      label: 'Letter' as const,
+      entry,
+      url: `/letters/${entry.id}`,
     })),
   ];
 
@@ -251,7 +267,7 @@ export interface ArchivePlate {
   caption: string;
   entryTitle: string;
   entryUrl: string;
-  entryLabel: 'Essay' | 'Poem';
+  entryLabel: 'Essay' | 'Poem' | 'Letter';
 }
 
 const INLINE_IMAGE_RE =

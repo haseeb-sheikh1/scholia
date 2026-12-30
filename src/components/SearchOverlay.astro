@@ -30,27 +30,31 @@
 </div>
 
 <script>
-  const overlay = document.getElementById('search-overlay');
-  const closeBtn = document.getElementById('search-close-btn');
-  const searchRoot = document.getElementById('pagefind-search-root');
-  const fallbackMsg = document.getElementById('pagefind-fallback');
-  let pagefindInitialized = false;
+  let searchCloseTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastSearchTrigger: HTMLElement | null = null;
 
   async function initPagefind() {
-    if (pagefindInitialized || !searchRoot) return;
-    try {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = '/pagefind/pagefind-ui.css';
-      document.head.appendChild(link);
+    const searchRoot = document.getElementById('pagefind-search-root');
+    const fallbackMsg = document.getElementById('pagefind-fallback');
+    if (!searchRoot || searchRoot.hasChildNodes()) return;
 
-      await new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = '/pagefind/pagefind-ui.js';
-        script.onload = resolve;
-        script.onerror = reject;
-        document.head.appendChild(script);
-      });
+    try {
+      if (!document.querySelector('link[href="/pagefind/pagefind-ui.css"]')) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = '/pagefind/pagefind-ui.css';
+        document.head.appendChild(link);
+      }
+
+      if (typeof (window as any).PagefindUI !== 'function') {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = '/pagefind/pagefind-ui.js';
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
 
       const PagefindUI = (window as any).PagefindUI;
       if (typeof PagefindUI === 'function') {
@@ -60,11 +64,10 @@
           showImages: false,
           excerptLength: 22,
           translations: {
-            placeholder: 'Search essays, notes & poems…',
+            placeholder: 'Search essays, poems & letters…',
             clear_search: 'Clear',
           },
         });
-        pagefindInitialized = true;
       } else if (fallbackMsg) {
         fallbackMsg.hidden = false;
       }
@@ -73,46 +76,79 @@
     }
   }
 
-  function openSearch() {
+  function openSearch(trigger?: HTMLElement | null) {
+    const overlay = document.getElementById('search-overlay');
     if (!overlay) return;
+    clearTimeout(searchCloseTimer);
+    lastSearchTrigger = trigger || (document.activeElement as HTMLElement | null);
     overlay.hidden = false;
+    void overlay.offsetWidth;
+    requestAnimationFrame(() => overlay.classList.add('is-open'));
     document.body.style.overflow = 'hidden';
     initPagefind().then(() => {
       const input = overlay.querySelector<HTMLInputElement>('input');
-      if (input) input.focus();
+      input?.focus({ preventScroll: true });
     });
   }
 
   function closeSearch() {
-    if (!overlay) return;
-    overlay.hidden = true;
+    const overlay = document.getElementById('search-overlay');
+    if (!overlay || overlay.hidden) return;
+    clearTimeout(searchCloseTimer);
+    overlay.classList.remove('is-open');
     document.body.style.overflow = '';
-  }
-
-  document.querySelectorAll('[data-open-search]').forEach((btn) => {
-    btn.addEventListener('click', openSearch);
-  });
-
-  if (closeBtn) {
-    closeBtn.addEventListener('click', closeSearch);
-  }
-
-  if (overlay) {
-    overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) closeSearch();
-    });
-  }
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && overlay && !overlay.hidden) {
-      closeSearch();
-    }
-    if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && overlay?.hidden) {
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
-        e.preventDefault();
-        openSearch();
+    searchCloseTimer = setTimeout(() => {
+      if (!overlay.classList.contains('is-open')) {
+        overlay.hidden = true;
       }
+    }, 220);
+    lastSearchTrigger?.focus?.({ preventScroll: true });
+  }
+
+  function bindSearchOverlay() {
+    const overlay = document.getElementById('search-overlay');
+    const closeBtn = document.getElementById('search-close-btn');
+
+    document.querySelectorAll<HTMLElement>('[data-open-search]').forEach((btn) => {
+      if (btn.dataset.searchBound === 'true') return;
+      btn.dataset.searchBound = 'true';
+      btn.addEventListener('click', () => openSearch(btn));
+    });
+
+    if (closeBtn && closeBtn.dataset.searchBound !== 'true') {
+      closeBtn.dataset.searchBound = 'true';
+      closeBtn.addEventListener('click', closeSearch);
     }
-  });
+
+    if (overlay && overlay.dataset.searchBound !== 'true') {
+      overlay.dataset.searchBound = 'true';
+      overlay.addEventListener('click', (e) => {
+        if (e.target === overlay) closeSearch();
+      });
+    }
+  }
+
+  const w = window as unknown as { __scholiaSearchDocBound?: boolean };
+  if (!w.__scholiaSearchDocBound) {
+    w.__scholiaSearchDocBound = true;
+    document.addEventListener('keydown', (e) => {
+      const overlay = document.getElementById('search-overlay');
+      if (e.key === 'Escape' && overlay && !overlay.hidden) {
+        closeSearch();
+      }
+      if ((e.key === '/' || (e.key === 'k' && (e.metaKey || e.ctrlKey))) && overlay?.hidden) {
+        const tag = (e.target as HTMLElement)?.tagName;
+        if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+          e.preventDefault();
+          openSearch();
+        }
+      }
+    });
+    document.addEventListener('astro:before-swap', () => {
+      clearTimeout(searchCloseTimer);
+    });
+    document.addEventListener('astro:page-load', bindSearchOverlay);
+  }
+
+  bindSearchOverlay();
 </script>

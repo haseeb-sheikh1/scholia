@@ -25,7 +25,7 @@ interface FurtherReadingItem {
 }
 
 interface Props {
-  kind: 'essays' | 'notes';
+  kind: 'essays' | 'notes' | 'letters';
   title: string;
   subtitle?: string;
   author: string;
@@ -65,13 +65,16 @@ const {
 } = Astro.props;
 
 const isPoem = kind === 'notes';
-const categoryLabel = kind === 'essays' ? 'Essays' : 'Poems';
-const categoryHref = kind === 'essays' ? '/essays' : '/notes';
+const categoryLabel =
+  kind === 'essays' ? 'Essays' : kind === 'letters' ? 'Letters' : 'Poems';
+const categoryHref =
+  kind === 'essays' ? '/essays' : kind === 'letters' ? '/letters' : '/notes';
 const cleanSubtitle = subtitle?.trim();
 const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
 ---
 
 <BaseLayout title={title} description={deck} canonicalPath={canonicalPath}>
+  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
   <article class="essay-article" data-pagefind-body>
     <div class="editorial-grid">
       <header class={`essay-header${isPoem ? ' essay-header--poem' : ''}`}>
@@ -272,55 +275,95 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
   </article>
 
   <script>
-    function highlightFootnoteById(id: string) {
-      const cleanId = id.replace(/^#/, '');
-      if (!cleanId) return;
-      const target = document.getElementById(cleanId);
-      if (!target) return;
-
-      const details = target.closest('details.essay-footnotes') as HTMLDetailsElement | null;
-      if (details && !details.open) {
-        details.open = true;
-      }
-
-      document
-        .querySelectorAll('.essay-footnotes__content li.is-highlighted')
-        .forEach((el) => el.classList.remove('is-highlighted'));
-
-      target.classList.add('is-highlighted');
-
-      requestAnimationFrame(() => {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
+    function updateReadingProgress() {
+      const bar = document.getElementById('reading-progress');
+      const prose = document.querySelector<HTMLElement>('.essay-prose');
+      if (!bar || !prose) return;
+      const start = prose.offsetTop;
+      const total = Math.max(1, prose.offsetHeight - window.innerHeight * 0.55);
+      const progress = Math.min(1, Math.max(0, (window.scrollY - start + window.innerHeight * 0.25) / total));
+      bar.style.transform = `scaleX(${progress.toFixed(4)})`;
+      bar.classList.toggle('is-active', window.scrollY > 40);
     }
 
-    document.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]').forEach((refLink) => {
-      refLink.addEventListener('click', (e) => {
-        const href = refLink.getAttribute('href');
-        if (!href || !href.startsWith('#')) return;
-        e.preventDefault();
-        history.replaceState(null, '', href);
-        highlightFootnoteById(href);
-      });
-    });
-
-    document.querySelectorAll<HTMLAnchorElement>('a[data-footnote-backref]').forEach((backLink) => {
-      backLink.addEventListener('click', (e) => {
-        const href = backLink.getAttribute('href');
-        if (!href || !href.startsWith('#')) return;
-        const target = document.getElementById(href.slice(1));
+    function initEssayInteractions() {
+      function highlightFootnoteById(id: string) {
+        const cleanId = id.replace(/^#/, '');
+        if (!cleanId) return;
+        const target = document.getElementById(cleanId);
         if (!target) return;
-        e.preventDefault();
-        history.replaceState(null, '', href);
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-    });
 
-    if (window.location.hash) {
-      const target = document.getElementById(window.location.hash.slice(1));
-      if (target?.closest('details.essay-footnotes')) {
-        highlightFootnoteById(window.location.hash);
+        const details = target.closest('details.essay-footnotes') as HTMLDetailsElement | null;
+        if (details && !details.open) {
+          details.open = true;
+        }
+
+        document
+          .querySelectorAll('.essay-footnotes__content li.is-highlighted')
+          .forEach((el) => el.classList.remove('is-highlighted'));
+
+        target.classList.add('is-highlighted');
+
+        requestAnimationFrame(() => {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
       }
+
+      document.querySelectorAll<HTMLAnchorElement>('a[data-footnote-ref]').forEach((refLink) => {
+        if (refLink.dataset.fnBound === 'true') return;
+        refLink.dataset.fnBound = 'true';
+        refLink.addEventListener('click', (e) => {
+          const href = refLink.getAttribute('href');
+          if (!href || !href.startsWith('#')) return;
+          e.preventDefault();
+          history.replaceState(null, '', href);
+          highlightFootnoteById(href);
+        });
+      });
+
+      document.querySelectorAll<HTMLAnchorElement>('a[data-footnote-backref]').forEach((backLink) => {
+        if (backLink.dataset.fnBound === 'true') return;
+        backLink.dataset.fnBound = 'true';
+        backLink.addEventListener('click', (e) => {
+          const href = backLink.getAttribute('href');
+          if (!href || !href.startsWith('#')) return;
+          const target = document.getElementById(href.slice(1));
+          if (!target) return;
+          e.preventDefault();
+          history.replaceState(null, '', href);
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+
+      if (window.location.hash) {
+        const target = document.getElementById(window.location.hash.slice(1));
+        if (target?.closest('details.essay-footnotes')) {
+          highlightFootnoteById(window.location.hash);
+        }
+      }
+
+      updateReadingProgress();
     }
+
+    const w = window as unknown as { __scholiaEssayBound?: boolean };
+    if (!w.__scholiaEssayBound) {
+      w.__scholiaEssayBound = true;
+      let rafPending = false;
+      window.addEventListener(
+        'scroll',
+        () => {
+          if (rafPending) return;
+          rafPending = true;
+          requestAnimationFrame(() => {
+            rafPending = false;
+            updateReadingProgress();
+          });
+        },
+        { passive: true },
+      );
+      document.addEventListener('astro:page-load', initEssayInteractions);
+    }
+
+    initEssayInteractions();
   </script>
 </BaseLayout>

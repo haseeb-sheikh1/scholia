@@ -11,6 +11,7 @@ export const SITE = {
   navLinks: [
     { label: 'Essays', href: '/essays' },
     { label: 'Poems', href: '/notes' },
+    { label: 'Letters', href: '/letters' },
     { label: 'Subjects', href: '/subjects' },
     { label: 'Tags', href: '/tags' },
     { label: 'Index', href: '/archive-index' },

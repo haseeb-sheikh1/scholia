@@ -71,5 +71,6 @@ const widgetId = `sub-${Math.random().toString(36).slice(2, 9)}`;
 
 <script>
   import { initEmailWidgets } from '../lib/emailWidgetClient';
+  document.addEventListener('astro:page-load', initEmailWidgets);
   initEmailWidgets();
 </script>

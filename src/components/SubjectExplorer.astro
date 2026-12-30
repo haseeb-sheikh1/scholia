@@ -108,31 +108,39 @@ const uid = `se-${Math.random().toString(36).slice(2, 9)}`;
 }
 
 <script>
-  document.querySelectorAll<HTMLElement>('.subject-explorer').forEach((root) => {
-    const track = root.querySelector<HTMLElement>('.subject-explorer__track');
-    const prevBtn = root.querySelector<HTMLButtonElement>('[data-dir="prev"]');
-    const nextBtn = root.querySelector<HTMLButtonElement>('[data-dir="next"]');
-    if (!track || !prevBtn || !nextBtn) return;
+  function initSubjectExplorers() {
+    document.querySelectorAll<HTMLElement>('.subject-explorer').forEach((root) => {
+      if (root.dataset.seBound === 'true') return;
+      root.dataset.seBound = 'true';
 
-    function updateButtons() {
+      const track = root.querySelector<HTMLElement>('.subject-explorer__track');
+      const prevBtn = root.querySelector<HTMLButtonElement>('[data-dir="prev"]');
+      const nextBtn = root.querySelector<HTMLButtonElement>('[data-dir="next"]');
       if (!track || !prevBtn || !nextBtn) return;
-      const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth - 4);
-      prevBtn.disabled = track.scrollLeft <= 4;
-      nextBtn.disabled = track.scrollLeft >= maxScroll;
-    }
 
-    function scrollByCard(direction: number) {
-      if (!track) return;
-      const firstCard = track.querySelector<HTMLElement>('.subject-card');
-      const gap = parseFloat(getComputedStyle(track).columnGap || '24') || 24;
-      const step = firstCard ? firstCard.offsetWidth + gap : track.clientWidth * 0.85;
-      track.scrollBy({ left: direction * step, behavior: 'smooth' });
-    }
+      function updateButtons() {
+        if (!track || !prevBtn || !nextBtn) return;
+        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth - 4);
+        prevBtn.disabled = track.scrollLeft <= 4;
+        nextBtn.disabled = track.scrollLeft >= maxScroll;
+      }
 
-    prevBtn.addEventListener('click', () => scrollByCard(-1));
-    nextBtn.addEventListener('click', () => scrollByCard(1));
-    track.addEventListener('scroll', updateButtons, { passive: true });
-    window.addEventListener('resize', updateButtons, { passive: true });
-    updateButtons();
-  });
+      function scrollByCard(direction: number) {
+        if (!track) return;
+        const firstCard = track.querySelector<HTMLElement>('.subject-card');
+        const gap = parseFloat(getComputedStyle(track).columnGap || '24') || 24;
+        const step = firstCard ? firstCard.offsetWidth + gap : track.clientWidth * 0.85;
+        track.scrollBy({ left: direction * step, behavior: 'smooth' });
+      }
+
+      prevBtn.addEventListener('click', () => scrollByCard(-1));
+      nextBtn.addEventListener('click', () => scrollByCard(1));
+      track.addEventListener('scroll', updateButtons, { passive: true });
+      window.addEventListener('resize', updateButtons, { passive: true });
+      updateButtons();
+    });
+  }
+
+  document.addEventListener('astro:page-load', initSubjectExplorers);
+  initSubjectExplorers();
 </script>

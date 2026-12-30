@@ -163,5 +163,6 @@ const showReminderTab = mode === 'both';
 
 <script>
   import { initEmailWidgets } from '../lib/emailWidgetClient';
+  document.addEventListener('astro:page-load', initEmailWidgets);
   initEmailWidgets();
 </script>

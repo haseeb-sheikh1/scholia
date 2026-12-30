@@ -131,26 +131,27 @@ const plates = await getAllArchivePlates();
 </BaseLayout>
 
 <script>
-  const triggers = Array.from(
-    document.querySelectorAll<HTMLButtonElement>('[data-plate-trigger]'),
-  );
-  const lightbox = document.getElementById('plate-lightbox');
-  const closeBtn = document.getElementById('plate-lightbox-close');
-  const prevBtn = document.getElementById('plate-lightbox-prev') as HTMLButtonElement | null;
-  const nextBtn = document.getElementById('plate-lightbox-next') as HTMLButtonElement | null;
-  const imgEl = document.getElementById('plate-lightbox-img') as HTMLImageElement | null;
-  const captionEl = document.getElementById('plate-lightbox-caption');
-  const labelEl = document.getElementById('plate-lightbox-label');
-  const titleEl = document.getElementById('plate-lightbox-title');
-  const linkEl = document.getElementById('plate-lightbox-link') as HTMLAnchorElement | null;
+  let lightboxState = {
+    currentIndex: 0,
+    lastTrigger: null as HTMLElement | null,
+    closeTimer: undefined as ReturnType<typeof setTimeout> | undefined,
+  };
 
-  let currentIndex = 0;
-  let lastTrigger: HTMLElement | null = null;
+  function getLightboxTriggers() {
+    return Array.from(document.querySelectorAll<HTMLButtonElement>('[data-plate-trigger]'));
+  }
 
-  function renderSlide(index: number) {
+  function renderLightboxSlide(index: number) {
+    const triggers = getLightboxTriggers();
+    const imgEl = document.getElementById('plate-lightbox-img') as HTMLImageElement | null;
+    const captionEl = document.getElementById('plate-lightbox-caption');
+    const labelEl = document.getElementById('plate-lightbox-label');
+    const titleEl = document.getElementById('plate-lightbox-title');
+    const linkEl = document.getElementById('plate-lightbox-link') as HTMLAnchorElement | null;
+
     if (!triggers.length || !imgEl) return;
-    currentIndex = (index + triggers.length) % triggers.length;
-    const btn = triggers[currentIndex];
+    lightboxState.currentIndex = (index + triggers.length) % triggers.length;
+    const btn = triggers[lightboxState.currentIndex];
     const thumbImg = btn.querySelector('img');
     const src = thumbImg?.currentSrc || thumbImg?.getAttribute('src') || '';
     const alt = thumbImg?.getAttribute('alt') || '';
@@ -179,45 +180,78 @@ const plates = await getAllArchivePlates();
   }
 
   function openLightbox(index: number, sourceBtn: HTMLElement) {
+    const lightbox = document.getElementById('plate-lightbox');
+    const closeBtn = document.getElementById('plate-lightbox-close');
     if (!lightbox) return;
-    lastTrigger = sourceBtn;
-    renderSlide(index);
+    clearTimeout(lightboxState.closeTimer);
+    lightboxState.lastTrigger = sourceBtn;
+    renderLightboxSlide(index);
     lightbox.hidden = false;
+    void lightbox.offsetWidth;
+    requestAnimationFrame(() => lightbox.classList.add('is-open'));
     document.body.style.overflow = 'hidden';
-    closeBtn?.focus();
+    closeBtn?.focus({ preventScroll: true });
   }
 
   function closeLightbox() {
+    const lightbox = document.getElementById('plate-lightbox');
     if (!lightbox || lightbox.hidden) return;
-    lightbox.hidden = true;
+    clearTimeout(lightboxState.closeTimer);
+    lightbox.classList.remove('is-open');
     document.body.style.overflow = '';
-    lastTrigger?.focus();
+    lightboxState.closeTimer = setTimeout(() => {
+      if (!lightbox.classList.contains('is-open')) {
+        lightbox.hidden = true;
+      }
+    }, 240);
+    lightboxState.lastTrigger?.focus({ preventScroll: true });
   }
 
-  triggers.forEach((btn, idx) => {
-    btn.addEventListener('click', () => openLightbox(idx, btn));
-  });
+  function initPlatesLightbox() {
+    const lightbox = document.getElementById('plate-lightbox');
+    if (!lightbox || lightbox.dataset.bound === 'true') return;
+    lightbox.dataset.bound = 'true';
 
-  closeBtn?.addEventListener('click', closeLightbox);
-  prevBtn?.addEventListener('click', () => renderSlide(currentIndex - 1));
-  nextBtn?.addEventListener('click', () => renderSlide(currentIndex + 1));
+    const closeBtn = document.getElementById('plate-lightbox-close');
+    const prevBtn = document.getElementById('plate-lightbox-prev');
+    const nextBtn = document.getElementById('plate-lightbox-next');
 
-  lightbox?.addEventListener('click', (e) => {
-    if (e.target === lightbox) {
-      closeLightbox();
-    }
-  });
+    getLightboxTriggers().forEach((btn, idx) => {
+      btn.addEventListener('click', () => openLightbox(idx, btn));
+    });
 
-  document.addEventListener('keydown', (e) => {
-    if (!lightbox || lightbox.hidden) return;
-    if (e.key === 'Escape') {
-      closeLightbox();
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault();
-      renderSlide(currentIndex - 1);
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault();
-      renderSlide(currentIndex + 1);
-    }
-  });
+    closeBtn?.addEventListener('click', closeLightbox);
+    prevBtn?.addEventListener('click', () => renderLightboxSlide(lightboxState.currentIndex - 1));
+    nextBtn?.addEventListener('click', () => renderLightboxSlide(lightboxState.currentIndex + 1));
+
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) {
+        closeLightbox();
+      }
+    });
+  }
+
+  const w = window as unknown as { __scholiaLightboxBound?: boolean };
+  if (!w.__scholiaLightboxBound) {
+    w.__scholiaLightboxBound = true;
+    document.addEventListener('keydown', (e) => {
+      const lightbox = document.getElementById('plate-lightbox');
+      if (!lightbox || lightbox.hidden) return;
+      if (e.key === 'Escape') {
+        closeLightbox();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        renderLightboxSlide(lightboxState.currentIndex - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        renderLightboxSlide(lightboxState.currentIndex + 1);
+      }
+    });
+    document.addEventListener('astro:before-swap', () => {
+      clearTimeout(lightboxState.closeTimer);
+    });
+    document.addEventListener('astro:page-load', initPlatesLightbox);
+  }
+
+  initPlatesLightbox();
 </script>

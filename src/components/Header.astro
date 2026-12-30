@@ -2,9 +2,16 @@
 import { SITE } from '../site.config';
 
 const currentPath = Astro.url.pathname;
+const primaryHrefs = new Set(['/essays', '/notes', '/letters']);
+const primaryLinks = SITE.navLinks.filter((link) => primaryHrefs.has(link.href));
+const secondaryLinks = [
+  ...SITE.navLinks.filter((link) => !primaryHrefs.has(link.href) && link.href !== '/about'),
+  { label: 'Plate Cabinet', href: '/plates' },
+  ...SITE.navLinks.filter((link) => link.href === '/about'),
+];
 ---
 
-<header class="site-header" id="site-header">
+<header class="site-header" id="site-header" transition:name="site-header" transition:animate="none">
   <div class="site-header__top page-width">
     <div class="site-header__mobile-left">
       <button
@@ -114,23 +121,21 @@ const currentPath = Astro.url.pathname;
     <a href="/" class="mobile-drawer__brand">{SITE.title}</a>
     <button
       type="button"
-      class="icon-btn"
+      class="icon-btn mobile-drawer__close"
       id="mobile-drawer-close"
       aria-label="Close navigation menu"
     >
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
         <line x1="18" y1="6" x2="6" y2="18" />
         <line x1="6" y1="6" x2="18" y2="18" />
       </svg>
     </button>
   </div>
 
-  <p class="mobile-drawer__tagline">{SITE.tagline}</p>
-
-  <nav aria-label="Mobile navigation">
-    <ul class="mobile-drawer__list">
+  <nav class="mobile-drawer__nav" aria-label="Mobile navigation">
+    <ul class="mobile-drawer__list mobile-drawer__list--primary">
       {
-        SITE.navLinks.map((link) => {
+        primaryLinks.map((link) => {
           const isActive =
             currentPath === link.href ||
             (link.href !== '/' && currentPath.startsWith(link.href));
@@ -138,7 +143,28 @@ const currentPath = Astro.url.pathname;
             <li>
               <a
                 href={link.href}
-                class="mobile-drawer__link"
+                class="mobile-drawer__link mobile-drawer__link--primary"
+                aria-current={isActive ? 'page' : undefined}
+              >
+                {link.label}
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <ul class="mobile-drawer__list mobile-drawer__list--secondary">
+      {
+        secondaryLinks.map((link) => {
+          const isActive =
+            currentPath === link.href ||
+            (link.href !== '/' && currentPath.startsWith(link.href));
+          return (
+            <li>
+              <a
+                href={link.href}
+                class="mobile-drawer__link mobile-drawer__link--secondary"
                 aria-current={isActive ? 'page' : undefined}
               >
                 {link.label}
@@ -152,72 +178,128 @@ const currentPath = Astro.url.pathname;
 
   <div class="mobile-drawer__footer">
     <a href="#subscribe" class="pill-btn mobile-drawer__cta" id="mobile-drawer-subscribe">
-      Subscribe to Updates
+      {SITE.supportLabel}
     </a>
+    <p class="mobile-drawer__motto">a man, a flower, a dream.</p>
   </div>
 </aside>
 
 <script>
-  const header = document.getElementById('site-header');
-  const mobileBtn = document.getElementById('mobile-menu-toggle');
-  const mobileDrawer = document.getElementById('mobile-drawer');
-  const mobileBackdrop = document.getElementById('mobile-drawer-backdrop');
-  const mobileClose = document.getElementById('mobile-drawer-close');
-  const mobileSubLink = document.getElementById('mobile-drawer-subscribe');
+  let drawerCloseTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const onScroll = () => {
+  function syncScrolledHeader() {
+    const header = document.getElementById('site-header');
     if (!header) return;
     if (window.scrollY > 105) {
       header.classList.add('is-scrolled');
     } else {
       header.classList.remove('is-scrolled');
     }
-  };
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
+  }
 
   function openDrawer() {
+    const mobileBtn = document.getElementById('mobile-menu-toggle');
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    const mobileBackdrop = document.getElementById('mobile-drawer-backdrop');
+    const mobileClose = document.getElementById('mobile-drawer-close');
     if (!mobileDrawer || !mobileBackdrop || !mobileBtn) return;
+    clearTimeout(drawerCloseTimer);
     mobileDrawer.hidden = false;
     mobileBackdrop.hidden = false;
+    void mobileDrawer.offsetWidth;
     requestAnimationFrame(() => {
       mobileDrawer.classList.add('is-open');
       mobileBackdrop.classList.add('is-open');
     });
     mobileBtn.setAttribute('aria-expanded', 'true');
     document.body.style.overflow = 'hidden';
-    mobileClose?.focus();
+    mobileClose?.focus({ preventScroll: true });
   }
 
-  function closeDrawer() {
+  function closeDrawer(restoreFocus = false) {
+    const mobileBtn = document.getElementById('mobile-menu-toggle');
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    const mobileBackdrop = document.getElementById('mobile-drawer-backdrop');
     if (!mobileDrawer || !mobileBackdrop || !mobileBtn) return;
+    clearTimeout(drawerCloseTimer);
     mobileDrawer.classList.remove('is-open');
     mobileBackdrop.classList.remove('is-open');
     mobileBtn.setAttribute('aria-expanded', 'false');
     document.body.style.overflow = '';
-    setTimeout(() => {
+    if (restoreFocus) {
+      mobileBtn.focus({ preventScroll: true });
+    }
+    drawerCloseTimer = setTimeout(() => {
       if (!mobileDrawer.classList.contains('is-open')) {
         mobileDrawer.hidden = true;
         mobileBackdrop.hidden = true;
       }
-    }, 220);
+    }, 320);
   }
 
-  mobileBtn?.addEventListener('click', () => {
-    if (mobileDrawer?.classList.contains('is-open')) {
-      closeDrawer();
-    } else {
-      openDrawer();
-    }
-  });
+  function initHeader() {
+    const mobileBtn = document.getElementById('mobile-menu-toggle');
+    const mobileDrawer = document.getElementById('mobile-drawer');
+    const mobileBackdrop = document.getElementById('mobile-drawer-backdrop');
+    const mobileClose = document.getElementById('mobile-drawer-close');
+    const mobileSubLink = document.getElementById('mobile-drawer-subscribe');
 
-  mobileClose?.addEventListener('click', closeDrawer);
-  mobileBackdrop?.addEventListener('click', closeDrawer);
-  mobileSubLink?.addEventListener('click', closeDrawer);
+    syncScrolledHeader();
 
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && mobileDrawer?.classList.contains('is-open')) {
-      closeDrawer();
+    if (mobileBtn && mobileBtn.dataset.bound !== 'true') {
+      mobileBtn.dataset.bound = 'true';
+      mobileBtn.addEventListener('click', () => {
+        if (mobileDrawer?.classList.contains('is-open')) {
+          closeDrawer(true);
+        } else {
+          openDrawer();
+        }
+      });
     }
-  });
+
+    if (mobileClose && mobileClose.dataset.bound !== 'true') {
+      mobileClose.dataset.bound = 'true';
+      mobileClose.addEventListener('click', () => closeDrawer(true));
+    }
+
+    if (mobileBackdrop && mobileBackdrop.dataset.bound !== 'true') {
+      mobileBackdrop.dataset.bound = 'true';
+      mobileBackdrop.addEventListener('click', () => closeDrawer(true));
+    }
+
+    if (mobileSubLink && mobileSubLink.dataset.bound !== 'true') {
+      mobileSubLink.dataset.bound = 'true';
+      mobileSubLink.addEventListener('click', () => closeDrawer(false));
+    }
+
+    mobileDrawer?.querySelectorAll<HTMLAnchorElement>('.mobile-drawer__link').forEach((link) => {
+      if (link.dataset.bound === 'true') return;
+      link.dataset.bound = 'true';
+      link.addEventListener('click', () => {
+        const href = link.getAttribute('href');
+        if (href === window.location.pathname) {
+          closeDrawer(false);
+        }
+      });
+    });
+  }
+
+  const w = window as unknown as { __scholiaHeaderBound?: boolean };
+  if (!w.__scholiaHeaderBound) {
+    w.__scholiaHeaderBound = true;
+    window.addEventListener('scroll', syncScrolledHeader, { passive: true });
+    document.addEventListener('keydown', (e) => {
+      const mobileDrawer = document.getElementById('mobile-drawer');
+      if (e.key === 'Escape' && mobileDrawer?.classList.contains('is-open')) {
+        closeDrawer(true);
+      }
+    });
+    document.addEventListener('astro:before-swap', () => {
+      clearTimeout(drawerCloseTimer);
+      document.body.style.overflow = '';
+    });
+    document.addEventListener('astro:page-load', initHeader);
+  }
+
+  initHeader();
 </script>

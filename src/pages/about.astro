@@ -88,43 +88,13 @@ const triad = [
           }
         </div>
       </section>
-
-      <div class="essay-prose">
-        <p>
-          I started <em>{SITE.title}</em> as a quiet place for thought: a place where an idea can be followed without haste, and a feeling need not be explained too quickly.
-        </p>
-
-        <p>
-          I write not as an authority, but as a learner. I am a reader among readers, a writer among writers, and often only a man trying to understand the things that remain with him. Some of my thoughts arrive as essays; others become poems or brief observations. They all begin in the same place, within the dreamer I have not quite been able to leave behind.
-        </p>
-
-        <h2>What Lives Here</h2>
-        <p>
-          This site holds essays, reading notes, poems, and reflections. The essays enter quietly into conversation with books and thinkers, not always agreeing with them and not always seeking conclusions. The poems and shorter notes preserve moments of wonder, strangeness, loss, and delight, small truths encountered along the way.
-        </p>
-
-        <p>
-          <em>{SITE.title}</em> is offered in that spirit: without answers promised, but with a thousand thoughts still willing to take shape.
-        </p>
-
-        <h2>Staying in Touch</h2>
-        <p>
-          There are no feeds or algorithms here. If a piece stays with you, use the reminder beneath it to send it back to yourself later, or leave your email to hear when something new is published.
-        </p>
-
-        <p>
-          — <strong>a writer of flowers</strong>
-        </p>
-      </div>
     </div>
   </article>
 </BaseLayout>
 
 <script>
-  const cards = Array.from(document.querySelectorAll<HTMLElement>('.triad-card'));
-
-  function closeOtherCards(activeCard: HTMLElement | null) {
-    cards.forEach((other) => {
+  function closeOtherTriadCards(activeCard: HTMLElement | null) {
+    document.querySelectorAll<HTMLElement>('.triad-card').forEach((other) => {
       if (other !== activeCard) {
         other.classList.remove('is-open', 'is-dismissed');
         other.querySelector('.triad-card__trigger')?.setAttribute('aria-expanded', 'false');
@@ -132,30 +102,43 @@ const triad = [
     });
   }
 
-  cards.forEach((card) => {
-    const trigger = card.querySelector<HTMLButtonElement>('.triad-card__trigger');
-    if (!trigger) return;
+  function initTriptych() {
+    document.querySelectorAll<HTMLElement>('.triad-card').forEach((card) => {
+      if (card.dataset.triadBound === 'true') return;
+      card.dataset.triadBound = 'true';
 
-    trigger.addEventListener('click', (e) => {
-      const nextState = !card.classList.contains('is-open');
-      closeOtherCards(card);
-      card.classList.toggle('is-open', nextState);
-      card.classList.toggle('is-dismissed', !nextState);
-      trigger.setAttribute('aria-expanded', String(nextState));
-      if (e.detail > 0) {
-        trigger.blur();
+      const trigger = card.querySelector<HTMLButtonElement>('.triad-card__trigger');
+      if (!trigger) return;
+
+      trigger.addEventListener('click', (e) => {
+        const nextState = !card.classList.contains('is-open');
+        closeOtherTriadCards(card);
+        card.classList.toggle('is-open', nextState);
+        card.classList.toggle('is-dismissed', !nextState);
+        trigger.setAttribute('aria-expanded', String(nextState));
+        if (e.detail > 0) {
+          trigger.blur();
+        }
+      });
+
+      card.addEventListener('mouseleave', () => {
+        card.classList.remove('is-dismissed');
+      });
+    });
+  }
+
+  const w = window as unknown as { __scholiaTriptychDocBound?: boolean };
+  if (!w.__scholiaTriptychDocBound) {
+    w.__scholiaTriptychDocBound = true;
+    document.addEventListener('click', (e) => {
+      const target = e.target as Node | null;
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('.triad-card'));
+      if (cards.length && target && !cards.some((card) => card.contains(target))) {
+        closeOtherTriadCards(null);
       }
     });
+    document.addEventListener('astro:page-load', initTriptych);
+  }
 
-    card.addEventListener('mouseleave', () => {
-      card.classList.remove('is-dismissed');
-    });
-  });
-
-  document.addEventListener('click', (e) => {
-    const target = e.target as Node | null;
-    if (target && !cards.some((card) => card.contains(target))) {
-      closeOtherCards(null);
-    }
-  });
+  initTriptych();
 </script>
