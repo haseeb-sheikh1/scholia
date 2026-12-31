@@ -1,0 +1,20 @@
+---
+import { Image } from 'astro:assets';
+import galleryWoodcut from '../assets/images/gallery-banner-woodcut.png';
+---
+
+<section class="gallery-promo page-width" aria-labelledby="submission-promo-heading">
+  <div class="gallery-promo__inner">
+    <div class="gallery-promo__art gallery-promo__art--left" aria-hidden="true">
+      <Image src={galleryWoodcut} alt="" width={220} />
+    </div>
+    <div class="gallery-promo__body">
+      <h2 id="submission-promo-heading" class="gallery-promo__title">An invitation to write</h2>
+      <p class="gallery-promo__text">Share your essays, poems, and letters with Scholia.</p>
+      <a class="pill-btn gallery-promo__cta" href="/submit">Submit your work</a>
+    </div>
+    <div class="gallery-promo__art gallery-promo__art--right" aria-hidden="true">
+      <Image src={galleryWoodcut} alt="" width={220} />
+    </div>
+  </div>
+</section>

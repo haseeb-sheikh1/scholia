@@ -1,0 +1,138 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { Image } from 'astro:assets';
+import galleryWoodcut from '../assets/images/gallery-banner-woodcut.png';
+const endpoint = import.meta.env.DEV
+  ? '/__local/submissions'
+  : import.meta.env.PUBLIC_SUBMISSION_ENDPOINT || '';
+---
+
+<BaseLayout title="Submit your work" description="Share an essay, poem, or letter with Scholia." showSubscribeBand={false}>
+  <section class="gallery-promo page-width submission-banner" aria-labelledby="submission-heading">
+    <div class="gallery-promo__inner">
+      <div class="gallery-promo__art gallery-promo__art--left" aria-hidden="true">
+        <Image src={galleryWoodcut} alt="" width={220} />
+      </div>
+      <div class="gallery-promo__body">
+        <h1 id="submission-heading" class="gallery-promo__title">Submit your work</h1>
+        <p class="gallery-promo__text">Share an essay, poem, or letter with Scholia for editorial consideration.</p>
+      </div>
+      <div class="gallery-promo__art gallery-promo__art--right" aria-hidden="true">
+        <Image src={galleryWoodcut} alt="" width={220} />
+      </div>
+    </div>
+  </section>
+  <div class="submit-page">
+    <a class="submit-back" href="/">← Back to Scholia</a>
+    <form id="literary-submission" data-endpoint={endpoint}>
+      <h2>About you and your work</h2>
+      <div class="submit-fields">
+        <label>Your name <input name="name" autocomplete="name" maxlength="120" required /></label>
+        <label>Email address <input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+        <label>Title of your work <input name="title" maxlength="180" required /></label>
+        <label>Genre
+          <select name="genre" required>
+            <option value="">Choose a genre</option>
+            <option>Essay</option><option>Poem</option><option>Letter</option><option>Other</option>
+          </select>
+        </label>
+      </div>
+      <h2 class="submit-section-title">Your submission</h2>
+      <label>Your writing
+        <textarea name="writing" rows="15" maxlength="20000" required placeholder="Paste your work here, preserving your paragraphs or verse lines."></textarea>
+      </label>
+      <label>Short biography <span class="optional">Optional</span>
+        <textarea name="bio" rows="3" maxlength="500" placeholder="A few words about yourself"></textarea>
+      </label>
+      <label class="consent"><input type="checkbox" name="consent" required />
+        <span>I am the author or have permission to submit this work for consideration. I understand that submission does not guarantee publication.</span>
+      </label>
+      <button type="submit">Send submission <span aria-hidden="true">→</span></button>
+      <p class="submit-status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</BaseLayout>
+
+<script>
+  function initSubmission() {
+    const form = document.querySelector<HTMLFormElement>('#literary-submission');
+    if (!form || form.dataset.ready) return;
+    form.dataset.ready = 'true';
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const status = form.querySelector<HTMLElement>('.submit-status')!;
+      const button = form.querySelector<HTMLButtonElement>('button')!;
+      const endpoint = form.dataset.endpoint;
+      if (!endpoint) {
+        status.textContent = 'Submissions are temporarily unavailable. Please try again later.';
+        return;
+      }
+      const data = new FormData(form);
+      const payload = {
+        action: 'submit_work',
+        name: String(data.get('name') || '').trim(),
+        email: String(data.get('email') || '').trim(),
+        title: String(data.get('title') || '').trim(),
+        genre: String(data.get('genre') || ''),
+        writing: String(data.get('writing') || '').trim(),
+        bio: String(data.get('bio') || '').trim(),
+        consent: data.get('consent') === 'on',
+      };
+      button.disabled = true;
+      status.textContent = 'Sending your work…';
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || 'Unable to send your work.');
+        form.reset();
+        status.textContent = 'Thank you. Your submission has been received for review.';
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'Unable to send your work. Please try again.';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+  initSubmission();
+  document.addEventListener('astro:page-load', initSubmission);
+</script>
+
+<style>
+  .submission-banner { margin-top: 1rem; margin-bottom: 2rem; }
+  .submit-page { width: min(760px, calc(100% - 2.5rem)); margin: 0 auto clamp(2rem, 5vw, 5rem); }
+  .submit-back { font: 500 .88rem var(--font-sans); color: var(--color-navy); }
+  form {
+    display: grid;
+    gap: 1.3rem;
+    margin-top: 1.5rem;
+    padding: clamp(1.3rem, 4vw, 2.5rem);
+    background: #f8f5ed;
+    border: 1px solid var(--color-rule);
+  }
+  h2 {
+    margin: 0;
+    color: var(--color-ink);
+    font: 400 clamp(1.55rem, 2.5vw, 2rem)/1.2 var(--font-heading);
+  }
+  .submit-section-title { margin-top: .6rem; padding-top: 1.5rem; border-top: 1px solid var(--color-rule); }
+  .submit-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+  label { display: grid; gap: .45rem; font: 500 .9rem var(--font-sans); color: var(--color-ink); }
+  input, select, textarea { min-width: 0; width: 100%; border: 1px solid var(--color-rule-strong); border-radius: 3px; background: var(--color-bg); color: var(--color-ink); padding: .8rem; font: 400 1rem/1.5 var(--font-serif); }
+  textarea { resize: vertical; }
+  input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; }
+  .optional { font-weight: 400; color: var(--color-ink-muted); }
+  .consent { display: flex; align-items: flex-start; gap: .7rem; font-weight: 400; }
+  .consent input { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; accent-color: var(--color-navy); }
+  button { justify-self: start; background: var(--color-navy); border: 1px solid var(--color-navy); border-radius: var(--radius-pill); color: white; min-height: 44px; padding: .65rem 1.4rem; font: 600 .86rem var(--font-sans); cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--color-navy-hover); }
+  button:disabled { opacity: .65; cursor: wait; }
+  .submit-status { margin: 0; color: var(--color-navy); }
+  @media (max-width: 600px) {
+    .submit-fields { grid-template-columns: 1fr; }
+    .submission-banner { margin-bottom: 1.25rem; }
+  }
+</style>

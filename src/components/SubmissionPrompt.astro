@@ -1,0 +1,106 @@
+---
+import SubmissionCard from './SubmissionCard.astro';
+---
+
+<SubmissionCard />
+<aside class="writing-prompt" data-writing-prompt aria-label="Writing invitation" hidden>
+  <button class="writing-prompt__close" type="button" aria-label="Dismiss writing invitation">×</button>
+  <h2>An invitation to write</h2>
+  <p>Share your essays, poems, and letters with Scholia.</p>
+  <a class="pill-btn" href="/submit">Submit your work</a>
+</aside>
+
+<script>
+  const storageKey = 'scholia-writing-prompt-seen';
+  let lifecycle: AbortController | undefined;
+  let seenInMemory = false;
+
+  function hasSeenPrompt() {
+    try { return seenInMemory || sessionStorage.getItem(storageKey) === '1'; }
+    catch { return seenInMemory; }
+  }
+
+  function markPromptSeen() {
+    seenInMemory = true;
+    try { sessionStorage.setItem(storageKey, '1'); } catch { /* Session storage may be unavailable. */ }
+  }
+
+  function initWritingPrompt() {
+    lifecycle?.abort();
+    lifecycle = new AbortController();
+    const { signal } = lifecycle;
+    const prompt = document.querySelector<HTMLElement>('[data-writing-prompt]');
+    if (!prompt) return;
+    prompt.hidden = true;
+    if (hasSeenPrompt()) return;
+
+    const onScroll = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const threshold = Math.max(160, Math.min(500, scrollable * .3));
+      if (window.scrollY < threshold || scrollable < threshold) return;
+      prompt.hidden = false;
+      markPromptSeen();
+      window.removeEventListener('scroll', onScroll);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true, signal });
+    prompt.querySelector('button')?.addEventListener('click', () => {
+      prompt.hidden = true;
+    }, { signal });
+  }
+
+  initWritingPrompt();
+  document.addEventListener('astro:page-load', initWritingPrompt);
+  document.addEventListener('astro:before-swap', () => lifecycle?.abort());
+</script>
+
+<style>
+  .writing-prompt[hidden] { display: none; }
+  .writing-prompt {
+    position: fixed;
+    z-index: 40;
+    right: max(3rem, env(safe-area-inset-right));
+    bottom: max(2.5rem, env(safe-area-inset-bottom));
+    width: min(420px, calc(100vw - 6rem));
+    padding: 1.7rem 1.8rem;
+    background: var(--color-mist);
+    color: var(--color-ink);
+    box-shadow: 0 5px 22px #443d3d20;
+  }
+  .writing-prompt__close {
+    position: absolute;
+    top: .35rem;
+    right: .35rem;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    color: var(--color-ink);
+    font: 400 1.6rem/1 var(--font-sans);
+    cursor: pointer;
+  }
+  h2 { margin: 0 1.5rem .55rem 0; font: 400 1.7rem/1.2 var(--font-heading); color: var(--color-ink); }
+  p { margin: 0 0 1.1rem; font: 400 1rem/1.5 var(--font-sans); color: var(--color-ink-muted); }
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: .6rem;
+    min-height: 48px;
+    padding: .7rem 1.5rem;
+    font-size: .86rem;
+  }
+  a:hover { background: var(--color-navy-hover); color: white; }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; }
+  @media (max-width: 600px) {
+    .writing-prompt {
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+      box-shadow: none;
+    }
+    .writing-prompt__close { top: .25rem; right: .25rem; width: 40px; height: 40px; font-size: 1.4rem; }
+    h2 { margin: .5rem 1.5rem .65rem 0; font-size: 1.55rem; }
+    p { margin-bottom: 1rem; font-size: 1rem; }
+    a { min-height: 44px; padding: .65rem 1.2rem; }
+  }
+</style>

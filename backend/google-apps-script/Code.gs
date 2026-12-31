@@ -103,6 +103,14 @@ function doPost(e) {
     }
 
     var rawBody = String(e.postData.contents);
+    // Literary submissions have a separate, larger text allowance.
+    if (rawBody.length <= 130000) {
+      var submissionPayload;
+      try { submissionPayload = JSON.parse(rawBody); } catch (ignore) {}
+      if (submissionPayload && submissionPayload.action === 'submit_work') {
+        return saveLiterarySubmission_(submissionPayload);
+      }
+    }
     if (rawBody.length > MAX_PAYLOAD_BYTES) {
       return jsonResponse_({ ok: false, error: 'Your request could not be processed. Please try again.' });
     }
@@ -170,6 +178,27 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Store work for editorial review in a separate sheet. */
+function saveLiterarySubmission_(payload) {
+  var name = sanitizeSingleLine_(payload.name, 120);
+  var email = normalizeEmail_(payload.email);
+  var title = sanitizeSingleLine_(payload.title, 180);
+  var genre = String(payload.genre || '');
+  var writing = String(payload.writing || '').trim();
+  var bio = String(payload.bio || '').trim();
+  if (!name || !isValidEmail_(email) || !title ||
+      ['Essay', 'Poem', 'Letter', 'Other'].indexOf(genre) < 0 ||
+      !writing || writing.length > 20000 || bio.length > 500 || payload.consent !== true) {
+    return jsonResponse_({ ok: false, error: 'Please check the submission fields.' });
+  }
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ensureSheetWithHeaders_(ss, 'Literary Submissions',
+    ['received_at', 'status', 'name', 'email', 'title', 'genre', 'writing', 'bio']);
+  sheet.appendRow([new Date(), 'Pending', sanitizeSheetCell_(name), sanitizeSheetCell_(email),
+    sanitizeSheetCell_(title), genre, sanitizeSheetCell_(writing), sanitizeSheetCell_(bio)]);
+  return jsonResponse_({ ok: true });
 }
 
 function handleReminderPost_(email, payload) {

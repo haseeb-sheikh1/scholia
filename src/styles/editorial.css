@@ -11,14 +11,14 @@
   --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-meta: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --color-bg: #f4f1ea;
-  --color-mist: #ebe9e0;
-  --color-surface: #e0ded6;
+  --color-bg: #f0ece5;
+  --color-mist: #e8e4dc;
+  --color-surface: #dedbd3;
   --color-paper: #ffffff;
-  --color-ink: #443d3d;
+  --color-ink: #403e38;
   --color-ink-muted: #716c6c;
   --color-ink-soft: #716c6c;
-  --color-navy: #005645;
+  --color-navy: #00594b;
   --color-navy-hover: #00705a;
   --color-cerulean: #00705a;
   --color-accent-red: #bd2c23;

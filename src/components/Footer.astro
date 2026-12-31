@@ -1,37 +1,57 @@
 ---
 import { SITE } from '../site.config';
+
+const groups = [
+  { title: 'Writing', links: SITE.navLinks.filter((link) => ['/essays', '/notes', '/letters'].includes(link.href)) },
+  { title: 'Explore', links: SITE.navLinks.filter((link) => ['/subjects', '/tags', '/archive-index'].includes(link.href)) },
+  { title: 'About', links: SITE.navLinks.filter((link) => link.href === '/about') },
+];
 ---
 
-<footer class="site-footer">
-  <div class="site-footer__inner">
-    <div>
-      <p class="site-footer__brand">{SITE.title}</p>
-      <p class="site-footer__desc">{SITE.description}</p>
-      <p class="site-footer__meta">
-        <a href="/archive-index">A–Z Index</a>
-        <span aria-hidden="true">·</span>
-        <a href="/plates">Plate Cabinet</a>
-        <span aria-hidden="true">·</span>
-        <a href="/rss.xml">RSS Feed</a>
-      </p>
+<footer class="scholia-footer">
+  <div class="scholia-footer__inner">
+    <div class="scholia-footer__identity">
+      <a class="scholia-footer__brand" href="/">{SITE.title}</a>
+      <p>{SITE.description}</p>
     </div>
-
-    <div>
-      <h2 class="site-footer__heading">Browse</h2>
-      <ul class="site-footer__links">
-        <li><a href="/essays">Essays</a></li>
-        <li><a href="/notes">Poems</a></li>
-        <li><a href="/letters">Letters</a></li>
-        <li><a href="/subjects">Subjects</a></li>
-        <li><a href="/tags">Tags</a></li>
-        <li><a href="/archive-index">Index</a></li>
-        <li><a href="/about">About {SITE.title}</a></li>
-      </ul>
-    </div>
+    <nav class="scholia-footer__nav" aria-label="Footer navigation">
+      {groups.map((group) => (
+        <div class="scholia-footer__group">
+          <h2>{group.title}</h2>
+          <ul>
+            {group.links.map((link) => <li><a href={link.href}>{link.label}</a></li>)}
+          </ul>
+        </div>
+      ))}
+    </nav>
   </div>
-
-  <div class="site-footer__bottom">
-    <span>{SITE.licenseNotice}</span>
-    <span>{SITE.title}</span>
-  </div>
+  <div class="scholia-footer__bottom">{SITE.licenseNotice}</div>
 </footer>
+
+<style>
+  .scholia-footer { background: var(--color-surface); color: var(--color-ink); padding: clamp(2.5rem, 5vw, 5rem) 0 1.5rem; }
+  .scholia-footer__inner, .scholia-footer__bottom { width: 90%; max-width: var(--page-width); margin-inline: auto; }
+  .scholia-footer__inner { display: grid; grid-template-columns: 1fr 1.35fr; gap: clamp(2rem, 5vw, 5rem); }
+  .scholia-footer__brand {
+    display: inline-block;
+    font: 500 clamp(2.5rem, 5vw, 4.5rem)/1 var(--font-heading);
+    letter-spacing: -.05em;
+    color: var(--color-navy);
+    text-decoration: none;
+  }
+  .scholia-footer__identity p { max-width: 26rem; margin: 1rem 0 0; font: 400 1.1rem/1.5 var(--font-serif); }
+  .scholia-footer__nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  h2 { margin: .35rem 0 1rem; font: 500 .75rem/1.4 var(--font-meta); letter-spacing: .12em; text-transform: uppercase; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+  li a { font: 400 .95rem/1.4 var(--font-sans); color: var(--color-ink); text-decoration: none; }
+  li a:hover { color: var(--color-navy); text-decoration: underline; }
+  .scholia-footer__bottom { margin-top: 2.5rem; border-top: 1px solid var(--color-rule-strong); padding-top: 1rem; font: 400 .85rem/1.5 var(--font-sans); color: var(--color-ink-muted); }
+  a:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 3px; }
+  @media (max-width: 820px) {
+    .scholia-footer__inner { grid-template-columns: 1fr; }
+    .scholia-footer__inner, .scholia-footer__bottom { width: 92%; }
+  }
+  @media (max-width: 420px) {
+    .scholia-footer__nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+</style>
