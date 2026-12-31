@@ -229,9 +229,8 @@ content:
         type: date
         required: true
       - name: deck
-        label: Standfirst / Deck
+        label: Short introduction (optional)
         type: text
-        required: true
       - name: coverImage
         label: Cover Illustration
         type: image

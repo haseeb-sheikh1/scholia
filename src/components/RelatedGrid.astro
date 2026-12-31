@@ -20,7 +20,8 @@ const { items, heading = 'Explore more' } = Astro.props;
       {items.map((item) => {
         const { title, deck, author, coverImage, subjects } = item.entry.data;
         return (
-          <article class="reading-explore__item">
+          <article class={`reading-explore__item${item.kind === 'letters' && !coverImage ? ' reading-explore__item--letter' : ''}`}>
+            {!(item.kind === 'letters' && !coverImage) && (
             <a class="reading-explore__cover" href={item.url} aria-label={title}>
               {coverImage ? (
                 typeof coverImage === 'string'
@@ -28,6 +29,7 @@ const { items, heading = 'Explore more' } = Astro.props;
                   : <Image src={coverImage} alt="" loading="lazy" />
               ) : <span aria-hidden="true">{item.label}</span>}
             </a>
+            )}
             <div class="reading-explore__meta">
               <p class="reading-explore__category">{subjects[0] ? formatTermLabel(subjects[0]) : item.label}</p>
               <a class="reading-explore__save" href={`${item.url}?reminder=1#reading-reminder`} aria-label={`Set a reminder for ${title}`}>
@@ -106,6 +108,7 @@ const { items, heading = 'Explore more' } = Astro.props;
   h3 a:hover { text-decoration: underline; }
   .reading-explore__deck { margin: 0 0 1rem; font: 400 1rem/1.55 var(--font-sans); color: var(--color-ink); }
   .reading-explore__author { margin: 0 0 1rem; font: 500 .95rem/1.4 var(--font-sans); }
+  .reading-explore__item--letter { border-top: 1px solid var(--color-rule-strong); }
   @media (max-width: 900px) { .reading-explore__item { flex-basis: calc((100% - 48px) / 3); } }
   @media (max-width: 650px) {
     .reading-explore { width: auto; margin-left: 4%; margin-right: 0; }

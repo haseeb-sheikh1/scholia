@@ -72,6 +72,7 @@ const {
 } = Astro.props;
 
 const isPoem = kind === 'notes';
+const isLetter = kind === 'letters';
 const categoryLabel =
   kind === 'essays' ? 'Essays' : kind === 'letters' ? 'Letters' : 'Poems';
 const categoryHref =
@@ -84,10 +85,10 @@ const exploreEntries = suggestions.length ? relatedEntries.slice(3) : relatedEnt
 
 <BaseLayout title={title} description={deck} canonicalPath={canonicalPath} showSubscribeBand={false}>
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
-  <article class="essay-article" data-pagefind-body>
+  <article class={`essay-article${isLetter ? ' letter-reading' : ''}`} data-pagefind-body>
     <div class="editorial-grid">
       <header class={`essay-header reading-header${isPoem ? ' essay-header--poem' : ''}`}>
-        {coverImage && (
+        {coverImage && !isLetter && (
           <div class="reading-header__cover">
             <img src={typeof coverImage === 'string' ? coverImage : coverImage.src} alt={coverAlt || ''} />
           </div>
@@ -103,7 +104,7 @@ const exploreEntries = suggestions.length ? relatedEntries.slice(3) : relatedEnt
         </div>
         <h1 class="essay-header__title">{title}</h1>
         {cleanSubtitle && <p class="essay-header__subtitle">{cleanSubtitle}</p>}
-        <p class="essay-header__deck">{deck}</p>
+        {deck && <p class="essay-header__deck">{deck}</p>}
         <p class="essay-header__byline">By {author}</p>
         <div class="essay-header__meta">
           <span>Published</span>
@@ -401,4 +402,16 @@ const exploreEntries = suggestions.length ? relatedEntries.slice(3) : relatedEnt
   .reading-reminder-details { scroll-margin-top: 6rem; margin-top: 2rem; }
   .reading-reminder-details > summary { cursor: pointer; color: var(--color-navy); font: 500 1rem var(--font-sans); }
   .reading-reminder-details[open] > summary { margin-bottom: .5rem; }
+  .letter-reading .reading-header {
+    border-top: 1px solid var(--color-rule-strong);
+    border-bottom: 1px solid var(--color-rule-strong);
+    padding: 1.4rem 0 1.6rem;
+    margin-bottom: 2.25rem;
+  }
+  .letter-reading .reading-header__category { margin-bottom: 1rem; }
+  .letter-reading .essay-header__title { font-size: clamp(2.2rem, 4.5vw, 3.25rem); }
+  .letter-reading .essay-prose > :global(p) {
+    font-family: var(--font-serif);
+    line-height: 1.85;
+  }
 </style>

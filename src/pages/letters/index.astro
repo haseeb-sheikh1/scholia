@@ -1,59 +1,54 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import EntryCard from '../../components/EntryCard.astro';
-import FeaturedSpread from '../../components/FeaturedSpread.astro';
-import SubjectExplorer from '../../components/SubjectExplorer.astro';
-import { buildSubjectCards, getAllArchiveEntries } from '../../lib/entries';
+import { formatEditorialDate, getPublishedLetters } from '../../lib/entries';
 
-const all = await getAllArchiveEntries();
-const letters = all.filter((item) => item.kind === 'letters');
-const featuredLetter =
-  letters.find((item) => item.entry.data.featured) || letters[0];
-const restLetters = letters.filter((item) => item.url !== featuredLetter?.url);
-const subjectCards = buildSubjectCards(all);
+const letters = await getPublishedLetters();
 ---
 
-<BaseLayout
-  title="Letters"
-  description="Letters, dispatches, and personal correspondence on Scholia."
->
-  <header class="archive-header archive-header--feature">
-    <div class="double-ruled-heading">
-      <h1 class="double-ruled-heading__text">Letters</h1>
-    </div>
-  </header>
-
-  {
-    featuredLetter ? (
-      <FeaturedSpread
-        item={featuredLetter}
-        showKicker={false}
-        variant="archive"
-        featuredLabel="Letter"
-      />
-    ) : (
-      <section class="section-band page-width">
-        <div class="letters-empty">
-          <p class="letters-empty__quote">
-            First letters forthcoming — personal correspondence and quiet dispatches will live here as they are written.
-          </p>
-          <p class="letters-empty__links">
-            In the meantime, read <a href="/essays">Essays</a> or <a href="/notes">Poems</a>.
-          </p>
-        </div>
-      </section>
-    )
-  }
-
-  <SubjectExplorer subjects={subjectCards} />
-
-  {
-    restLetters.length > 0 && (
-      <section class="section-band page-width">
-        <div class="card-grid-4">
-          {restLetters.map((item) => <EntryCard item={item} />)}
-        </div>
-      </section>
-    )
-  }
+<BaseLayout title="Letters" description="Letters and personal correspondence from Scholia.">
+  <section class="letters-archive">
+    <header class="letters-archive__header">
+      <h1>Letters</h1>
+      <p>Personal correspondence and quiet dispatches.</p>
+    </header>
+    {letters.length ? (
+      <ol class="letters-archive__list">
+        {letters.map((letter) => (
+          <li>
+            <a href={`/letters/${letter.id}`}>
+              <time datetime={letter.data.publishedAt.toISOString()}>{formatEditorialDate(letter.data.publishedAt)}</time>
+              <div>
+                <h2>{letter.data.title}</h2>
+                {letter.data.subtitle && <p class="letters-archive__subtitle">{letter.data.subtitle}</p>}
+                {letter.data.deck && <p>{letter.data.deck}</p>}
+                <span class="letters-archive__read">Read letter →</span>
+              </div>
+            </a>
+          </li>
+        ))}
+      </ol>
+    ) : <p class="letters-archive__empty">No letters published yet.</p>}
+  </section>
 </BaseLayout>
+
+<style>
+  .letters-archive { width: min(850px, 92%); margin: clamp(2.5rem, 6vw, 5rem) auto; }
+  .letters-archive__header { padding-bottom: 1.6rem; border-bottom: 1px solid var(--color-rule-strong); }
+  h1 { margin: 0 0 .5rem; font: 400 clamp(2.7rem, 6vw, 4.5rem)/1.1 var(--font-heading); color: var(--color-ink); }
+  .letters-archive__header p { margin: 0; color: var(--color-ink-muted); font: italic 400 1.15rem/1.5 var(--font-serif); }
+  .letters-archive__list { list-style: none; margin: 0; padding: 0; }
+  li { border-bottom: 1px solid var(--color-rule); }
+  li a { display: grid; grid-template-columns: minmax(115px, 24%) 1fr; gap: 1.25rem; padding: 1.7rem 0; color: var(--color-ink); text-decoration: none; }
+  time { padding-top: .35rem; color: var(--color-ink-muted); font: 500 .78rem/1.5 var(--font-meta); }
+  h2 { margin: 0; font: 400 clamp(1.6rem, 3vw, 2.3rem)/1.2 var(--font-heading); }
+  li a:hover h2 { color: var(--color-navy); text-decoration: underline; text-underline-offset: .15em; }
+  li p { margin: .5rem 0 0; font: 400 1rem/1.55 var(--font-serif); color: var(--color-ink-muted); }
+  li .letters-archive__subtitle { font-style: italic; }
+  .letters-archive__read { display: inline-block; margin-top: .8rem; color: var(--color-navy); font: 500 .85rem var(--font-sans); }
+  .letters-archive__empty { margin: 1.8rem 0; font: italic 400 1.1rem var(--font-serif); color: var(--color-ink-muted); }
+  a:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 4px; }
+  @media (max-width: 600px) {
+    li a { grid-template-columns: 1fr; gap: .4rem; padding: 1.3rem 0; }
+    time { padding: 0; }
+  }
+</style>

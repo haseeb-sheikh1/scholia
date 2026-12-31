@@ -75,7 +75,7 @@ const notes = defineCollection({
 
 const letters = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/letters' }),
-  schema: entrySchema,
+  schema: ({ image }) => entrySchema({ image }).extend({ deck: z.string().default('') }),
 });
 
 export const collections = { essays, notes, letters };
