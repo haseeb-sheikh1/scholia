@@ -2,6 +2,9 @@
 import BaseLayout from './BaseLayout.astro';
 import ReminderWidget from '../components/ReminderWidget.astro';
 import RelatedGrid from '../components/RelatedGrid.astro';
+import ReadingActions from '../components/ReadingActions.astro';
+import RelatedSuggestions from '../components/RelatedSuggestions.astro';
+import type { ImageMetadata } from 'astro';
 import { SITE } from '../site.config';
 import {
   formatEditorialDate,
@@ -32,6 +35,8 @@ interface Props {
   authorBio?: string;
   publishedAt: Date;
   deck: string;
+  coverImage?: string | ImageMetadata;
+  coverAlt?: string;
   subjects: string[];
   tags: string[];
   indexLetter?: string;
@@ -52,6 +57,8 @@ const {
   authorBio,
   publishedAt,
   deck,
+  coverImage,
+  coverAlt,
   subjects,
   tags,
   indexLetter,
@@ -71,17 +78,24 @@ const categoryHref =
   kind === 'essays' ? '/essays' : kind === 'letters' ? '/letters' : '/notes';
 const cleanSubtitle = subtitle?.trim();
 const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
+const suggestions = relatedEntries.length >= 4 ? relatedEntries.slice(0, 3) : [];
+const exploreEntries = suggestions.length ? relatedEntries.slice(3) : relatedEntries;
 ---
 
-<BaseLayout title={title} description={deck} canonicalPath={canonicalPath}>
+<BaseLayout title={title} description={deck} canonicalPath={canonicalPath} showSubscribeBand={false}>
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
   <article class="essay-article" data-pagefind-body>
     <div class="editorial-grid">
-      <header class={`essay-header${isPoem ? ' essay-header--poem' : ''}`}>
-        <div class="double-ruled-label">
+      <header class={`essay-header reading-header${isPoem ? ' essay-header--poem' : ''}`}>
+        {coverImage && (
+          <div class="reading-header__cover">
+            <img src={typeof coverImage === 'string' ? coverImage : coverImage.src} alt={coverAlt || ''} />
+          </div>
+        )}
+        <div class="reading-header__category">
           <a
             href={categoryHref}
-            class="double-ruled-label__text"
+            class="reading-header__label"
             data-pagefind-filter="type"
           >
             {categoryLabel}
@@ -89,8 +103,8 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
         </div>
         <h1 class="essay-header__title">{title}</h1>
         {cleanSubtitle && <p class="essay-header__subtitle">{cleanSubtitle}</p>}
-        <p class="essay-header__byline">By {author}</p>
         <p class="essay-header__deck">{deck}</p>
+        <p class="essay-header__byline">By {author}</p>
         <div class="essay-header__meta">
           <span>Published</span>
           <time datetime={publishedAt.toISOString()}>
@@ -102,6 +116,8 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
       <div class={`essay-prose ${isPoem ? 'essay-prose--poem' : 'essay-prose--essay'}`}>
         <slot />
       </div>
+
+      <div data-pagefind-ignore><ReadingActions /></div>
 
       <div class="essay-endmark" aria-hidden="true" data-pagefind-ignore>
         <span class="essay-endmark__rule"></span>
@@ -132,6 +148,8 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
         </svg>
         <span class="essay-endmark__rule"></span>
       </div>
+
+      <div data-pagefind-ignore><RelatedSuggestions items={suggestions} /></div>
 
       <footer class="essay-meta-footer" data-pagefind-ignore>
         <div class="author-box">
@@ -260,17 +278,18 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
         }
       </footer>
 
-      <div data-pagefind-ignore>
+      <details class="reading-reminder-details" id="reading-reminder" data-pagefind-ignore>
+        <summary>Set a reading reminder</summary>
         <ReminderWidget
-          mode="both"
+          mode="reminder"
           entryTitle={title}
           entryUrl={absoluteUrl}
         />
-      </div>
+      </details>
     </div>
 
     <div data-pagefind-ignore>
-      <RelatedGrid items={relatedEntries} />
+      <RelatedGrid items={exploreEntries} />
     </div>
   </article>
 
@@ -367,3 +386,19 @@ const absoluteUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
     initEssayInteractions();
   </script>
 </BaseLayout>
+
+<style>
+  .reading-header { text-align: left; border-bottom: 0; padding-bottom: 0; margin: 1rem 0 2rem; }
+  .reading-header__cover { margin-bottom: 1.5rem; }
+  .reading-header__cover img { width: 100%; max-height: 400px; aspect-ratio: 1.65; object-fit: cover; }
+  .reading-header__category { margin-bottom: .8rem; }
+  .reading-header__label { font: 500 .8rem var(--font-meta); text-transform: uppercase; letter-spacing: .09em; color: var(--color-navy); text-decoration: none; }
+  .reading-header .essay-header__title { font-size: clamp(2.35rem, 5vw, 3.65rem); line-height: 1.1; margin: 0 0 1rem; }
+  .reading-header .essay-header__deck { max-width: none; margin: 0 0 1rem; font: 400 clamp(1.05rem, 2vw, 1.25rem)/1.5 var(--font-sans); }
+  .essay-header--poem .essay-header__deck { font-family: var(--font-serif); font-style: italic; }
+  .reading-header .essay-header__byline { margin: 0 0 .5rem; }
+  .reading-header .essay-header__meta { display: flex; align-items: baseline; gap: .5rem; }
+  .reading-reminder-details { scroll-margin-top: 6rem; margin-top: 2rem; }
+  .reading-reminder-details > summary { cursor: pointer; color: var(--color-navy); font: 500 1rem var(--font-sans); }
+  .reading-reminder-details[open] > summary { margin-bottom: .5rem; }
+</style>

@@ -1,0 +1,40 @@
+---
+import { Image } from 'astro:assets';
+import type { ArchiveEntry } from '../lib/entries';
+interface Props { items: ArchiveEntry[]; }
+const { items } = Astro.props;
+---
+
+{items.length > 0 && (
+  <section class="suggestions" aria-labelledby="suggestions-title">
+    <h2 id="suggestions-title">You may like</h2>
+    <ul>
+      {items.map((item) => {
+        const { title, author, coverImage } = item.entry.data;
+        return (
+          <li>
+            <a href={item.url}>
+              {coverImage && <span class="suggestions__image" aria-hidden="true">
+                {typeof coverImage === 'string' ? <img src={coverImage} alt="" loading="lazy" /> : <Image src={coverImage} alt="" loading="lazy" />}
+              </span>}
+              <span><strong>{title}</strong><small>By {author}</small></span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+)}
+
+<style>
+  .suggestions { margin: 2rem 0; }
+  h2 { margin: 0 0 .8rem; font: 400 1.7rem/1.2 var(--font-heading); }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { border-top: 1px solid var(--color-rule-strong); }
+  a { display: flex; align-items: center; gap: 1rem; padding: 1rem 0; color: var(--color-ink); text-decoration: none; }
+  a:hover strong { text-decoration: underline; }
+  .suggestions__image { flex: 0 0 76px; height: 76px; overflow: hidden; }
+  img { width: 100%; height: 100%; object-fit: cover; }
+  strong { display: block; font: 500 1.05rem/1.35 var(--font-sans); }
+  small { display: block; margin-top: .3rem; color: var(--color-ink-muted); font: 400 .8rem/1.4 var(--font-sans); }
+</style>

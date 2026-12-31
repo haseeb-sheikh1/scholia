@@ -28,7 +28,7 @@ const relatedEntries = getRelatedEntries(
   entry.data.subjects,
   entry.data.tags,
   allEntries,
-  4,
+  8,
 );
 ---
 
@@ -40,6 +40,8 @@ const relatedEntries = getRelatedEntries(
   authorBio={entry.data.authorBio}
   publishedAt={entry.data.publishedAt}
   deck={entry.data.deck}
+  coverImage={entry.data.coverImage}
+  coverAlt={entry.data.coverAlt}
   subjects={entry.data.subjects}
   tags={entry.data.tags}
   indexLetter={entry.data.indexLetter}

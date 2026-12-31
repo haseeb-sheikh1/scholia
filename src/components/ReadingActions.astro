@@ -1,0 +1,107 @@
+<div class="reading-actions" data-reading-actions>
+  <button type="button" data-open-reminder>
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
+    Save
+  </button>
+  <details class="reading-actions__share">
+    <summary>
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 10 18-7-7 18-3-8-8-3Zm8 3L21 3"/></svg>
+      Share
+    </summary>
+    <div class="reading-actions__menu">
+      <button type="button" data-native-share hidden>Share with device</button>
+      <button type="button" data-copy-link>Copy link</button>
+      <input data-manual-link aria-label="Page link to copy" readonly hidden />
+    </div>
+  </details>
+  <span class="reading-actions__status" role="status" aria-live="polite"></span>
+</div>
+
+<script>
+  function initReadingActions() {
+    const reminder = document.querySelector<HTMLDetailsElement>('#reading-reminder');
+    if (reminder && new URLSearchParams(window.location.search).get('reminder') === '1') {
+      reminder.open = true;
+      requestAnimationFrame(() => reminder.scrollIntoView({ block: 'start' }));
+    }
+    document.querySelectorAll<HTMLElement>('[data-reading-actions]').forEach((root) => {
+      if (root.dataset.ready) return;
+      root.dataset.ready = 'true';
+      const status = root.querySelector<HTMLElement>('[role="status"]')!;
+      const share = root.querySelector<HTMLDetailsElement>('.reading-actions__share')!;
+      const native = root.querySelector<HTMLButtonElement>('[data-native-share]')!;
+      const manual = root.querySelector<HTMLInputElement>('[data-manual-link]')!;
+      const url = window.location.href.split('#')[0];
+      root.querySelector('[data-open-reminder]')?.addEventListener('click', () => {
+        const reminder = document.querySelector<HTMLDetailsElement>('#reading-reminder');
+        if (!reminder) return;
+        reminder.open = true;
+        reminder.querySelector('summary')?.focus({ preventScroll: true });
+        reminder.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+      });
+      if (navigator.share) {
+        native.hidden = false;
+        native.addEventListener('click', async () => {
+          try {
+            await navigator.share({ title: document.title, url });
+            share.open = false;
+          } catch { /* The share sheet may be cancelled. Copy link remains available. */ }
+        });
+      }
+      root.querySelector('[data-copy-link]')?.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          status.textContent = 'Link copied';
+          share.open = false;
+        } catch {
+          manual.value = url;
+          manual.hidden = false;
+          manual.focus();
+          manual.select();
+          status.textContent = 'Copy the selected link';
+        }
+      });
+    });
+  }
+  initReadingActions();
+  document.addEventListener('astro:page-load', initReadingActions);
+</script>
+
+<style>
+  .reading-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; margin: 1.5rem 0; }
+  button, summary {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: .5rem .9rem;
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 3px;
+    background: transparent;
+    color: var(--color-ink);
+    font: 500 .95rem var(--font-sans);
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  svg { width: 19px; height: 19px; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  button:hover, summary:hover { color: var(--color-navy); border-color: var(--color-navy); }
+  button:focus-visible, summary:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 3px; }
+  .reading-actions__share { position: relative; }
+  .reading-actions__menu {
+    position: absolute;
+    top: calc(100% + .35rem);
+    left: 0;
+    z-index: 5;
+    display: grid;
+    gap: .4rem;
+    width: 190px;
+    padding: .5rem;
+    border: 1px solid var(--color-rule-strong);
+    background: var(--color-bg);
+    box-shadow: 0 4px 12px #403e381c;
+  }
+  .reading-actions__menu button { border: 0; }
+  .reading-actions__menu input { min-width: 0; width: 100%; font: 1rem var(--font-sans); }
+  .reading-actions__status { color: var(--color-navy); font: 400 .85rem var(--font-sans); }
+</style>

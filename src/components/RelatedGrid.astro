@@ -1,24 +1,121 @@
 ---
+import { Image } from 'astro:assets';
 import type { ArchiveEntry } from '../lib/entries';
-import EntryCard from './EntryCard.astro';
+import { formatTermLabel } from '../lib/entries';
 
-interface Props {
-  items: ArchiveEntry[];
-  heading?: string;
-}
-
-const { items, heading = 'Related Reading' } = Astro.props;
+interface Props { items: ArchiveEntry[]; heading?: string; }
+const { items, heading = 'Explore more' } = Astro.props;
 ---
 
-{
-  items.length > 0 && (
-    <section class="related-section" aria-label={heading}>
-      <div class="double-ruled-label">
-        <span class="double-ruled-label__text">{heading}</span>
+{items.length > 0 && (
+  <section class="reading-explore" data-reading-explore aria-label={heading}>
+    <div class="reading-explore__header">
+      <h2>{heading}</h2>
+      <div class="reading-explore__controls">
+        <button type="button" data-prev aria-label="Previous recommendations">←</button>
+        <button type="button" data-next aria-label="Next recommendations">→</button>
       </div>
-      <div class="card-grid-4">
-        {items.map((item) => <EntryCard item={item} />)}
-      </div>
-    </section>
-  )
-}
+    </div>
+    <div class="reading-explore__track" tabindex="0" aria-label="Related writing">
+      {items.map((item) => {
+        const { title, deck, author, coverImage, subjects } = item.entry.data;
+        return (
+          <article class="reading-explore__item">
+            <a class="reading-explore__cover" href={item.url} aria-label={title}>
+              {coverImage ? (
+                typeof coverImage === 'string'
+                  ? <img src={coverImage} alt="" loading="lazy" />
+                  : <Image src={coverImage} alt="" loading="lazy" />
+              ) : <span aria-hidden="true">{item.label}</span>}
+            </a>
+            <div class="reading-explore__meta">
+              <p class="reading-explore__category">{subjects[0] ? formatTermLabel(subjects[0]) : item.label}</p>
+              <a class="reading-explore__save" href={`${item.url}?reminder=1#reading-reminder`} aria-label={`Set a reminder for ${title}`}>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z" /></svg>
+              </a>
+            </div>
+            <h3><a href={item.url}>{title}</a></h3>
+            <p class="reading-explore__deck">{deck}</p>
+            <p class="reading-explore__author">By {author}</p>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+)}
+
+<script>
+  function initExplore() {
+    document.querySelectorAll<HTMLElement>('[data-reading-explore]').forEach((section) => {
+      if (section.dataset.ready) return;
+      section.dataset.ready = 'true';
+      const track = section.querySelector<HTMLElement>('.reading-explore__track')!;
+      const prev = section.querySelector<HTMLButtonElement>('[data-prev]')!;
+      const next = section.querySelector<HTMLButtonElement>('[data-next]')!;
+      const update = () => {
+        const noOverflow = track.scrollWidth <= track.clientWidth + 2;
+        prev.disabled = noOverflow;
+        next.disabled = noOverflow;
+      };
+      const move = (direction: number) => {
+        const item = track.firstElementChild as HTMLElement | null;
+        const step = (item?.offsetWidth || 280) + parseFloat(getComputedStyle(track).columnGap || '24');
+        const end = track.scrollWidth - track.clientWidth;
+        const target = direction < 0 && track.scrollLeft <= 2 ? end
+          : direction > 0 && track.scrollLeft >= end - 2 ? 0
+          : track.scrollLeft + direction * step;
+        track.scrollTo({
+          left: target,
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        });
+      };
+      prev.addEventListener('click', () => move(-1));
+      next.addEventListener('click', () => move(1));
+      track.addEventListener('scroll', update, { passive: true });
+      const observer = new ResizeObserver(update);
+      observer.observe(track);
+      document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
+      update();
+    });
+  }
+  initExplore();
+  document.addEventListener('astro:page-load', initExplore);
+</script>
+
+<style>
+  .reading-explore { width: 90%; max-width: var(--page-width); margin: clamp(3rem, 6vw, 5rem) auto; }
+  .reading-explore__header { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.5rem); margin-bottom: clamp(1.6rem, 3.5vw, 3rem); }
+  h2 { margin: 0; font: 400 clamp(2.2rem, 4vw, 3.6rem)/1.12 var(--font-heading); letter-spacing: -.025em; }
+  .reading-explore__controls { display: flex; gap: .65rem; }
+  button { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--color-ink); font: 400 2rem/1 var(--font-sans); cursor: pointer; }
+  button:hover:not(:disabled) { color: var(--color-navy); }
+  button:disabled { opacity: .35; cursor: default; }
+  .reading-explore__track { display: flex; gap: clamp(20px, 2.5vw, 32px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .reading-explore__track::-webkit-scrollbar { display: none; }
+  .reading-explore__item { flex: 0 0 calc((100% - 72px) / 4); min-width: 0; scroll-snap-align: start; }
+  .reading-explore__cover { display: grid; place-items: center; aspect-ratio: 1.5; overflow: hidden; background: var(--color-mist); color: var(--color-navy); text-decoration: none; }
+  .reading-explore__cover img { width: 100%; height: 100%; object-fit: cover; }
+  .reading-explore__cover span { font: 400 2rem var(--font-heading); }
+  .reading-explore__meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 1rem 0 .65rem; }
+  .reading-explore__category { margin: 0; font: 500 .8rem var(--font-meta); text-transform: uppercase; letter-spacing: .05em; color: var(--color-navy); }
+  .reading-explore__save { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; width: 32px; height: 32px; color: var(--color-ink); }
+  .reading-explore__save svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+  .reading-explore__save:hover { color: var(--color-navy); }
+  h3 { margin: 0 0 .7rem; font: 600 clamp(1.15rem, 1.6vw, 1.45rem)/1.35 var(--font-sans); }
+  h3 a { color: var(--color-ink); text-decoration: none; }
+  h3 a:hover { text-decoration: underline; }
+  .reading-explore__deck { margin: 0 0 1rem; font: 400 1rem/1.55 var(--font-sans); color: var(--color-ink); }
+  .reading-explore__author { margin: 0 0 1rem; font: 500 .95rem/1.4 var(--font-sans); }
+  @media (max-width: 900px) { .reading-explore__item { flex-basis: calc((100% - 48px) / 3); } }
+  @media (max-width: 650px) {
+    .reading-explore { width: auto; margin-left: 4%; margin-right: 0; }
+    .reading-explore__header { justify-content: space-between; gap: .5rem; padding-right: 4vw; }
+    h2 { font-size: clamp(1.8rem, 8vw, 2.65rem); }
+    .reading-explore__controls { gap: .25rem; }
+    button { width: 38px; height: 44px; font-size: 1.7rem; }
+    .reading-explore__track { gap: 24px; padding-right: 4vw; scroll-padding-right: 4vw; }
+    .reading-explore__item { flex-basis: 82vw; }
+    .reading-explore__meta { margin: 1.1rem 0 .65rem; }
+    h3 { font-size: 1.2rem; line-height: 1.4; }
+  }
+</style>

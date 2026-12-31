@@ -1,6 +1,9 @@
 ---
+import { Image } from 'astro:assets';
+import subscribeWoodcut from '../assets/images/subscribe-woodcut.jpg';
+
 interface Props {
-  mode?: 'both' | 'subscribe';
+  mode?: 'both' | 'subscribe' | 'reminder';
   compact?: boolean;
   entryTitle?: string;
   entryUrl?: string;
@@ -16,15 +19,25 @@ const {
 const endpoint = import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
 const widgetId = `rw-${Math.random().toString(36).slice(2, 9)}`;
 const showReminderTab = mode === 'both';
+const showReminder = mode !== 'subscribe';
 ---
 
 <aside
-  class={`reminder-widget${compact ? ' reminder-widget--compact' : ''}`}
+  class={`reminder-widget${compact ? ' reminder-widget--compact' : ''}${showReminder ? ' reader-reminder' : ''}`}
   id={widgetId}
   data-endpoint={endpoint}
   data-entry-title={entryTitle}
   data-entry-url={entryUrl}
 >
+  {showReminder && (
+    <div class="reader-reminder__header">
+      <div class="reader-reminder__art" aria-hidden="true">
+        <Image src={subscribeWoodcut} alt="" width={190} />
+      </div>
+      <h2>{mode === 'reminder' ? 'Reading reminder' : 'Stay with the words'}</h2>
+      <p>{mode === 'reminder' ? 'Return to this piece when you choose.' : 'Set a reading reminder or receive new writing by email.'}</p>
+    </div>
+  )}
   {
     showReminderTab ? (
       <div class="reminder-widget__tabs" role="tablist" aria-label="Email options">
@@ -51,10 +64,10 @@ const showReminderTab = mode === 'both';
   }
 
   {
-    showReminderTab && (
+    showReminder && (
       <form class="reminder-form" data-form="reminder" novalidate>
         <p class="reminder-widget__desc">
-          Schedule a one-time email reminder to revisit <strong>{entryTitle || 'this piece'}</strong> with your reading note. Confirmation required (double opt-in).
+          Receive a one-time reminder to revisit <strong>{entryTitle || 'this piece'}</strong>. You’ll confirm it by email.
         </p>
 
         <div class="reminder-form__row">
@@ -119,7 +132,7 @@ const showReminderTab = mode === 'both';
     )
   }
 
-  <form
+  {mode !== 'reminder' && <form
     class="reminder-form"
     data-form="subscribe"
     hidden={showReminderTab}
@@ -158,7 +171,7 @@ const showReminderTab = mode === 'both';
     </div>
 
     <div class="reminder-status" data-status="subscribe" hidden role="status" aria-live="polite"></div>
-  </form>
+  </form>}
 </aside>
 
 <script>
@@ -166,3 +179,64 @@ const showReminderTab = mode === 'both';
   document.addEventListener('astro:page-load', initEmailWidgets);
   initEmailWidgets();
 </script>
+
+<style>
+  .reader-reminder {
+    width: 100%;
+    max-width: 560px;
+    margin: clamp(2rem, 5vw, 4rem) auto 0;
+    padding: clamp(1.5rem, 4vw, 2.75rem);
+    background: var(--color-bg);
+    border: 1px solid var(--color-rule);
+  }
+  .reader-reminder__header { text-align: center; }
+  .reader-reminder__art { width: 150px; margin: 0 auto .7rem; }
+  .reader-reminder__art img { width: 100%; height: auto; mix-blend-mode: multiply; }
+  .reader-reminder__header h2 {
+    margin: 0 0 .5rem;
+    color: var(--color-ink);
+    font: 400 clamp(1.8rem, 3.2vw, 2.4rem)/1.15 var(--font-heading);
+  }
+  .reader-reminder__header p {
+    margin: 0 auto 1.5rem;
+    max-width: 34ch;
+    color: var(--color-ink-muted);
+    font: italic 400 1.05rem/1.5 var(--font-serif);
+  }
+  .reader-reminder .reminder-widget__tabs {
+    justify-content: center;
+    gap: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+  .reader-reminder .reminder-tab {
+    font-size: .9rem;
+    letter-spacing: 0;
+    text-transform: none;
+    padding: .5rem 0 .65rem;
+  }
+  .reader-reminder .reminder-form { gap: .9rem; }
+  .reader-reminder .reminder-widget__desc {
+    margin: 0 0 .2rem;
+    font-size: .95rem;
+    line-height: 1.5;
+  }
+  .reader-reminder .reminder-field label {
+    font: 500 .85rem/1.4 var(--font-sans);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-ink);
+  }
+  .reader-reminder .reminder-field input,
+  .reader-reminder .reminder-field select,
+  .reader-reminder .reminder-field textarea {
+    padding: .7rem .8rem;
+    background: #faf8f2;
+    border-radius: 3px;
+  }
+  .reader-reminder .reminder-form__actions { margin-top: .25rem; }
+  .reader-reminder .reminder-form__actions button { min-height: 44px; padding-inline: 1.3rem; }
+  @media (max-width: 600px) {
+    .reader-reminder { padding: 1.5rem 1.2rem; }
+    .reader-reminder__art { width: 120px; }
+  }
+</style>
