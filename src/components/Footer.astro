@@ -25,7 +25,10 @@ const groups = [
       ))}
     </nav>
   </div>
-  <div class="scholia-footer__bottom">{SITE.licenseNotice}</div>
+  <div class="scholia-footer__bottom">
+    <span>{SITE.licenseNotice}</span>
+    <a href="/privacy">Privacy</a>
+  </div>
 </footer>
 
 <style>
@@ -46,6 +49,8 @@ const groups = [
   li a { font: 400 .95rem/1.4 var(--font-sans); color: var(--color-ink); text-decoration: none; }
   li a:hover { color: var(--color-navy); text-decoration: underline; }
   .scholia-footer__bottom { margin-top: 2.5rem; border-top: 1px solid var(--color-rule-strong); padding-top: 1rem; font: 400 .85rem/1.5 var(--font-sans); color: var(--color-ink-muted); }
+  .scholia-footer__bottom { display: flex; justify-content: space-between; gap: 1rem; }
+  .scholia-footer__bottom a { color: inherit; }
   a:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 3px; }
   @media (max-width: 820px) {
     .scholia-footer__inner { grid-template-columns: 1fr; }

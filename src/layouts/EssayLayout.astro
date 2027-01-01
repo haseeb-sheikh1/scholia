@@ -83,7 +83,13 @@ const suggestions = relatedEntries.length >= 4 ? relatedEntries.slice(0, 3) : []
 const exploreEntries = suggestions.length ? relatedEntries.slice(3) : relatedEntries;
 ---
 
-<BaseLayout title={title} description={deck} canonicalPath={canonicalPath} showSubscribeBand={false}>
+<BaseLayout
+  title={title}
+  description={deck}
+  canonicalPath={canonicalPath}
+  showSubscribeBand={false}
+  socialImage={coverImage ? (typeof coverImage === 'string' ? coverImage : coverImage.src) : undefined}
+>
   <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
   <article class={`essay-article${isLetter ? ' letter-reading' : ''}`} data-pagefind-body>
     <div class="editorial-grid">

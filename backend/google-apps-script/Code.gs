@@ -108,6 +108,9 @@ function doPost(e) {
       var submissionPayload;
       try { submissionPayload = JSON.parse(rawBody); } catch (ignore) {}
       if (submissionPayload && submissionPayload.action === 'submit_work') {
+        if (submissionPayload.website_url && String(submissionPayload.website_url).trim() !== '') {
+          return jsonResponse_({ ok: true });
+        }
         return saveLiterarySubmission_(submissionPayload);
       }
     }
@@ -193,11 +196,16 @@ function saveLiterarySubmission_(payload) {
       !writing || writing.length > 20000 || bio.length > 500 || payload.consent !== true) {
     return jsonResponse_({ ok: false, error: 'Please check the submission fields.' });
   }
+  var submissionRate = checkSubmissionRateLimit_(email);
+  if (!submissionRate.allowed) {
+    return jsonResponse_({ ok: false, error: submissionRate.reason });
+  }
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ensureSheetWithHeaders_(ss, 'Literary Submissions',
     ['received_at', 'status', 'name', 'email', 'title', 'genre', 'writing', 'bio']);
   sheet.appendRow([new Date(), 'Pending', sanitizeSheetCell_(name), sanitizeSheetCell_(email),
     sanitizeSheetCell_(title), genre, sanitizeSheetCell_(writing), sanitizeSheetCell_(bio)]);
+  recordSubmission_(email);
   return jsonResponse_({ ok: true });
 }
 
@@ -757,6 +765,7 @@ function processDueReminders() {
 
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
+    purgeExpiredLiterarySubmissions_(ss, new Date());
     var sheet = ensureSheetWithHeaders_(ss, REMINDERS_SHEET, REMINDER_HEADERS);
     var rows = sheet.getDataRange().getValues();
     var now = new Date();
@@ -849,6 +858,35 @@ function processDueReminders() {
     }
   } finally {
     lock.releaseLock();
+  }
+}
+
+/** Remove non-published literary submissions after the stated 12-month period. */
+function purgeExpiredLiterarySubmissions_(ss, now) {
+  var sheet = ss.getSheetByName('Literary Submissions');
+  if (!sheet || sheet.getLastRow() < 2) return;
+  var cutoff = new Date(now.getTime());
+  cutoff.setFullYear(cutoff.getFullYear() - 1);
+  var rows = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues();
+  var ranges = [];
+  var startRow = 0;
+  var rowCount = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var receivedAt = rows[i][0] instanceof Date ? rows[i][0] : new Date(rows[i][0]);
+    var status = String(rows[i][1] || '').trim().toLowerCase();
+    var expired = !isNaN(receivedAt.getTime()) && receivedAt < cutoff && status !== 'published';
+    var actualRow = i + 2;
+    if (expired) {
+      if (rowCount === 0) startRow = actualRow;
+      rowCount++;
+    } else if (rowCount > 0) {
+      ranges.push({ start: startRow, count: rowCount });
+      rowCount = 0;
+    }
+  }
+  if (rowCount > 0) ranges.push({ start: startRow, count: rowCount });
+  for (var j = ranges.length - 1; j >= 0; j--) {
+    sheet.deleteRows(ranges[j].start, ranges[j].count);
   }
 }
 
@@ -982,6 +1020,40 @@ function checkGlobalAndEmailRateLimit_(email) {
   }
 
   return { allowed: true };
+}
+
+function readSubmissionRateState_(dayKey) {
+  var raw = PropertiesService.getScriptProperties().getProperty('SUBMISSION_RATE_STATE');
+  if (raw) {
+    try {
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.dayKey === dayKey) {
+        return { dayKey: dayKey, count: Number(parsed.count || 0), perEmail: parsed.perEmail || {} };
+      }
+    } catch (ignore) {}
+  }
+  return { dayKey: dayKey, count: 0, perEmail: {} };
+}
+
+function checkSubmissionRateLimit_(email) {
+  var state = readSubmissionRateState_(formatDateOnly_(new Date()));
+  var emailKey = hashEmailKey_(canonicalEmailForRateLimit_(email));
+  if (state.count >= 30) {
+    return { allowed: false, reason: 'The submission inbox is busy today. Please try again tomorrow.' };
+  }
+  if (Number(state.perEmail[emailKey] || 0) >= 2) {
+    return { allowed: false, reason: 'You have reached today’s submission limit. Please try again tomorrow.' };
+  }
+  return { allowed: true };
+}
+
+function recordSubmission_(email) {
+  var props = PropertiesService.getScriptProperties();
+  var state = readSubmissionRateState_(formatDateOnly_(new Date()));
+  var emailKey = hashEmailKey_(canonicalEmailForRateLimit_(email));
+  state.count += 1;
+  state.perEmail[emailKey] = Number(state.perEmail[emailKey] || 0) + 1;
+  props.setProperty('SUBMISSION_RATE_STATE', JSON.stringify(state));
 }
 
 function recordVerificationSent_(email) {

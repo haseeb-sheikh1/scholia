@@ -108,6 +108,16 @@ The checked-in `backend/google-apps-script/Code.gs` does not sync automatically 
 
 Website status-message changes also need to be pushed to GitHub so Cloudflare can rebuild the site.
 
+### Literary Submissions
+
+The public submission form uses the same free Google Apps Script web app as reminders and email updates. In Cloudflare, set the build variable `PUBLIC_REMINDER_ENDPOINT` to the deployed Apps Script `/exec` URL. `PUBLIC_SUBMISSION_ENDPOINT` is optional; when set it overrides the shared endpoint. The form cannot receive public submissions until an Apps Script web app is deployed and the Cloudflare build includes its URL.
+
+When changing `backend/google-apps-script/Code.gs`, paste it into the Apps Script project attached to the Scholia sheet, then use **Deploy → Manage deployments → Edit → New version → Deploy**. Confirm the web app executes as the site account and is accessible to anyone. The script creates the `Literary Submissions` tab with headers on its first valid submission. It stores submissions as pending; publication is always a separate editorial decision. Submission limits are two per email address and 30 total per day.
+
+The submission privacy notice is at `/privacy`. Non-published submissions should be removed within 12 months. A removal request can be sent through the form using the same email address, choosing “Other,” setting the title to “Removal request,” and identifying the work in the writing field.
+
+The hourly `processDueReminders` trigger also removes non-published submission rows after 12 months. Keep that trigger enabled. Review access to the sheet and remove access for anyone who no longer moderates submissions.
+
 ---
 
 ## 4. Customizing the Design, Name & Navigation
@@ -127,7 +137,9 @@ All design and configuration files live in `c:\projects\Newsletter` (and GitHub)
 If you edit code files locally on your computer:
 ```powershell
 cd c:\projects\Newsletter
-npm run build        # Optional: test locally for errors before pushing
+npm run check        # Astro and TypeScript diagnostics
+npm run build        # Production output and Pagefind index
+npm audit --omit=dev # Production dependency advisories
 git add .
 git commit -m "Describe your change"
 git push

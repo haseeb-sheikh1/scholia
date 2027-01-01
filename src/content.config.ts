@@ -1,4 +1,6 @@
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { z, type ZodType } from 'astro/zod';
+import type { ImageMetadata } from 'astro';
 import { glob } from 'astro/loaders';
 
 const httpUrlSchema = z
@@ -20,7 +22,7 @@ const publicCoverPathSchema = z
     message: 'Public cover image path must start with /images/',
   });
 
-const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
+const entrySchema = <TImage extends ZodType>({ image }: { image: () => TImage }) =>
   z.object({
     title: z.string(),
     subtitle: z.string().optional(),
@@ -28,9 +30,7 @@ const entrySchema = ({ image }: { image: () => z.ZodTypeAny }) =>
     authorBio: z.string().optional(),
     publishedAt: z.coerce.date(),
     deck: z.string(),
-    coverImage: z
-      .union([publicCoverPathSchema, image(), safeCoverPathSchema])
-      .optional(),
+    coverImage: (z.union([publicCoverPathSchema, image(), safeCoverPathSchema]) as ZodType<string | ImageMetadata>).optional(),
     coverAlt: z.string().optional(),
     subjects: z.array(z.string()).default([]),
     tags: z.array(z.string()).default([]),

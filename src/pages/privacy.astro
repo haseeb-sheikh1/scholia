@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../site.config';
+
+const description = `How ${SITE.title} handles email addresses and writing sent for editorial consideration.`;
+---
+
+<BaseLayout title="Privacy" description={description} showSubscribeBand={false}>
+  <article class="privacy-page page-width">
+    <p class="eyebrow">Scholia</p>
+    <h1>Privacy</h1>
+    <p>When you send writing for consideration, Scholia receives your name, email address, work title, writing, genre, and any biography you include.</p>
+    <h2>How submissions are used</h2>
+    <p>These details are used to review your work and contact you about it. Submissions are stored in a Google Sheet accessible to the site editor. Sending work does not publish it or give Scholia permission to publish it. If a piece is selected, we will contact you separately to agree on publication and the name shown with it.</p>
+    <h2>How long submissions are kept</h2>
+    <p>Submissions that are not published are kept for up to 12 months, then removed. You can ask to withdraw or remove a submission sooner: use the submission form, choose “Other,” enter “Removal request” as the title, use the same email address, and identify the work in the writing field. The request is reviewed by the site editor.</p>
+    <h2>Email updates and reminders</h2>
+    <p>Email addresses entered for reading reminders or new-post updates are used for that requested service. Confirmation is required before an update subscription or reminder is activated. You can unsubscribe from updates using the link in an email.</p>
+    <p class="privacy-updated">Last updated: 31 December 2026</p>
+  </article>
+</BaseLayout>
+
+<style>
+  .privacy-page { max-width: 760px; padding-block: clamp(3rem, 8vw, 7rem); }
+  .eyebrow { color: var(--color-navy); font: 500 .75rem/1.4 var(--font-meta); letter-spacing: .12em; text-transform: uppercase; }
+  h1 { margin: 0 0 2rem; font: 400 clamp(2.7rem, 7vw, 5rem)/1.05 var(--font-heading); }
+  h2 { margin: 2rem 0 .6rem; font: 500 1.35rem/1.25 var(--font-heading); color: var(--color-ink); }
+  .privacy-page > p:not(.eyebrow, .privacy-updated) { max-width: 43rem; font: 400 1.1rem/1.75 var(--font-serif); }
+  .privacy-updated { margin-top: 3rem; color: var(--color-ink-muted); font: 400 .85rem/1.5 var(--font-sans); }
+</style>

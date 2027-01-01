@@ -21,6 +21,9 @@ export default function localSubmissionInbox() {
             if (body.length > 130000) return reply(413, { ok: false });
           }
           const data = JSON.parse(body);
+          if (data.website_url && String(data.website_url).trim()) {
+            return reply(200, { ok: true });
+          }
           const name = String(data.name || '').trim();
           const email = String(data.email || '').trim();
           const title = String(data.title || '').trim();

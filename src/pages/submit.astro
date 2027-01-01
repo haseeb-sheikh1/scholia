@@ -4,7 +4,7 @@ import { Image } from 'astro:assets';
 import galleryWoodcut from '../assets/images/gallery-banner-woodcut.png';
 const endpoint = import.meta.env.DEV
   ? '/__local/submissions'
-  : import.meta.env.PUBLIC_SUBMISSION_ENDPOINT || '';
+  : import.meta.env.PUBLIC_SUBMISSION_ENDPOINT || import.meta.env.PUBLIC_REMINDER_ENDPOINT || '';
 ---
 
 <BaseLayout title="Submit your work" description="Share an essay, poem, or letter with Scholia." showSubscribeBand={false}>
@@ -44,8 +44,12 @@ const endpoint = import.meta.env.DEV
       <label>Short biography <span class="optional">Optional</span>
         <textarea name="bio" rows="3" maxlength="500" placeholder="A few words about yourself"></textarea>
       </label>
+      <div class="submit-honeypot" aria-hidden="true">
+        <label for="submission-website">Website</label>
+        <input id="submission-website" name="website_url" tabindex="-1" autocomplete="off" />
+      </div>
       <label class="consent"><input type="checkbox" name="consent" required />
-        <span>I am the author or have permission to submit this work for consideration. I understand that submission does not guarantee publication.</span>
+        <span>I am the author or have permission to submit this work for consideration. I understand that submission does not guarantee publication. I have read the <a href="/privacy">privacy notice</a>.</span>
       </label>
       <button type="submit">Send submission <span aria-hidden="true">→</span></button>
       <p class="submit-status" role="status" aria-live="polite"></p>
@@ -76,6 +80,7 @@ const endpoint = import.meta.env.DEV
         genre: String(data.get('genre') || ''),
         writing: String(data.get('writing') || '').trim(),
         bio: String(data.get('bio') || '').trim(),
+        website_url: String(data.get('website_url') || '').trim(),
         consent: data.get('consent') === 'on',
       };
       button.disabled = true;
@@ -125,6 +130,7 @@ const endpoint = import.meta.env.DEV
   textarea { resize: vertical; }
   input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; }
   .optional { font-weight: 400; color: var(--color-ink-muted); }
+  .submit-honeypot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .consent { display: flex; align-items: flex-start; gap: .7rem; font-weight: 400; }
   .consent input { width: 1.15rem; height: 1.15rem; flex: 0 0 auto; accent-color: var(--color-navy); }
   button { justify-self: start; background: var(--color-navy); border: 1px solid var(--color-navy); border-radius: var(--radius-pill); color: white; min-height: 44px; padding: .65rem 1.4rem; font: 600 .86rem var(--font-sans); cursor: pointer; }

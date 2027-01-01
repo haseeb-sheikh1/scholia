@@ -13,6 +13,7 @@ interface Props {
   description?: string;
   canonicalPath?: string;
   showSubscribeBand?: boolean;
+  socialImage?: string;
 }
 
 const {
@@ -20,10 +21,12 @@ const {
   description = SITE.description,
   canonicalPath = Astro.url.pathname,
   showSubscribeBand = true,
+  socialImage = '/images/1920px-Odilon_Redon_-_Closed_Eyes_-_Google_Art_Project.jpg',
 } = Astro.props;
 
 const fullTitle = title === SITE.title ? title : `${title} — ${SITE.title}`;
 const canonicalUrl = new URL(canonicalPath, Astro.site || SITE.url).toString();
+const socialImageUrl = new URL(socialImage, Astro.site || SITE.url).toString();
 
 const editorialPageAnim = {
   old: {
@@ -66,6 +69,12 @@ const editorialTransition = {
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={socialImageUrl} />
+    <meta property="og:image:alt" content={`${SITE.title} — essays, poems, and letters`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImageUrl} />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -74,7 +83,7 @@ const editorialTransition = {
       rel="stylesheet"
     />
     <ClientRouter />
-    <script is:inline>
+    <script>
       document.documentElement.classList.add('js-motion');
     </script>
   </head>
